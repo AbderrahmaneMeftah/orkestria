@@ -5,7 +5,8 @@ import { UserAccount } from '../types';
 import { LogoMark } from './LogoMark';
 
 interface LoginPageProps {
-  onLogin: (user: UserAccount) => void;
+  /** Returns an error message to show, or nothing when the login worked. */
+  onLogin: (user: UserAccount, credentials: { email: string; password: string }) => Promise<string | void>;
 }
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
@@ -13,6 +14,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
   const [email, setEmail] = useState<string>(DEMO_USERS[0].email);
   const [password, setPassword] = useState<string>('Atlas@2026!');
   const [error, setError] = useState<string>('');
+  const [submitting, setSubmitting] = useState<boolean>(false);
 
   const handleSelectRole = (user: UserAccount) => {
     setSelectedUserId(user.id);
@@ -20,7 +22,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
     setError('');
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
       setError('Veuillez saisir votre adresse e-mail professionnelle et votre mot de passe.');
@@ -30,7 +32,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
       DEMO_USERS.find((u) => u.email.toLowerCase() === email.trim().toLowerCase()) ||
       DEMO_USERS.find((u) => u.id === selectedUserId) ||
       DEMO_USERS[0];
-    onLogin(matched);
+    setSubmitting(true);
+    const loginError = await onLogin(matched, { email: email.trim(), password });
+    setSubmitting(false);
+    if (loginError) setError(loginError);
   };
 
   const activeDemo = DEMO_USERS.find((u) => u.id === selectedUserId) || DEMO_USERS[0];
@@ -227,9 +232,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
 
             <button
               type="submit"
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
+              disabled={submitting}
+              className="disabled:opacity-60 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-sm font-medium transition-colors cursor-pointer whitespace-nowrap"
             >
-              <span>Accéder à l'espace de travail</span>
+              <span>{submitting ? 'Connexion…' : "Accéder à l'espace de travail"}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

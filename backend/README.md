@@ -153,6 +153,14 @@ GEMINI_MODEL=gemini-3.5-flash-lite
 
 Si le module IA plante, le backend revient automatiquement à l'orchestrateur simulé : la démo ne s'arrête jamais.
 
+**Données de démo** (comptes du frontend avec le mot de passe `Atlas@2026!` + produits et fournisseurs de test) :
+
+```bash
+python seed_demo.py
+```
+
+Le frontend lit aussi `GET /suppliers` (toutes les offres fournisseur avec le SKU du produit) pour la page de comparaison.
+
 **Tests** (base SQLite temporaire, sans PostgreSQL ni Gemini) :
 
 ```bash

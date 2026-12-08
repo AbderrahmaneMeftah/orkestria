@@ -40,6 +40,10 @@ interface AssistantPageProps {
   onAddRule: (rule: BusinessRule) => void;
   onDeleteRule: (ruleId: string) => void;
   onCreateOrchestration: (workflow: WorkflowItem, po: PurchaseOrder) => void;
+  /** When the app is connected to the backend: the AI orchestrator of the backend answers. */
+  onBackendChat?: (
+    message: string
+  ) => Promise<{ reply: string; workflowId: string; poId?: string; anomalies: string[] }>;
   onSelectWorkflowAndNavigate: (wfId: string) => void;
   onSelectPoAndNavigate: (poId: string) => void;
   onNavigate: (page: PageId) => void;
@@ -88,6 +92,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   onAddRule,
   onDeleteRule,
   onCreateOrchestration,
+  onBackendChat,
   onSelectWorkflowAndNavigate,
   onSelectPoAndNavigate,
 }) => {
@@ -118,6 +123,32 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
     onAddMessage(userMsg);
     setInput('');
     setLoading(true);
+
+    if (onBackendChat) {
+      try {
+        const result = await onBackendChat(trimmed);
+        onAddMessage({
+          id: `msg-${Date.now()}-a`,
+          sender: 'assistant',
+          text: result.reply,
+          timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+          workflowId: result.workflowId,
+          poId: result.poId,
+          anomalies: result.anomalies,
+        });
+      } catch (err: unknown) {
+        onAddMessage({
+          id: `msg-${Date.now()}-err`,
+          sender: 'assistant',
+          text: err instanceof Error ? err.message : 'Le backend OrkestrIA ne répond pas.',
+          timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+          isError: true,
+        });
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
 
     try {
       const response = await fetch('/api/assistant', {
