@@ -1,0 +1,6 @@
+{
+  "name": "OrkestrIA",
+  "description": "Plateforme d'orchestration des opérations par IA pour les PME — Connecter les outils, coordonner les achats et renforcer la validation humaine.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

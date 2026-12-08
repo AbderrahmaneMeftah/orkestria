@@ -1,7 +1,20 @@
-# frontend/
+<div align="center">
+<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
+</div>
 
-**Owner:** Member 1
+# Run and deploy your AI Studio app
 
-**Stack:** React + TypeScript
+This contains everything you need to run your app locally.
 
-User interface of Orkestria.
+View your app in AI Studio: https://ai.studio/apps/20dff3f0-69f3-47dc-bd8e-a141fca609a7
+
+## Run Locally
+
+**Prerequisites:**  Node.js
+
+
+1. Install dependencies:
+   `npm install`
+2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
+3. Run the app:
+   `npm run dev`
