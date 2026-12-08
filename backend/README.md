@@ -125,6 +125,40 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 > Le fichier `.env` contient des secrets : il est ignoré par Git et ne doit **jamais** être publié.
 
+### Module IA (Gemini + LangGraph)
+
+Le chat (`POST /chat`) utilise le module IA du dossier `ai/`. Ses dépendances sont déjà dans `requirements.txt`.
+
+**Après une mise à jour du dépôt** (par exemple quand le module IA a été ajouté), refaire une fois :
+
+```bash
+git pull
+cd backend
+venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**Clé Gemini :** créer le fichier `ai/.env` (dans le dossier `ai/`, pas `backend/`) :
+
+```bash
+GEMINI_API_KEY=votre_cle          # https://aistudio.google.com/apikey
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+| Variable | Où | Effet |
+|---|---|---|
+| `GEMINI_API_KEY` | `ai/.env` | Sans clé, l'IA fonctionne quand même en mode secours (règles simples, sans Gemini) |
+| `ORKESTRIA_AI=0` | `backend/.env` | Force l'ancien orchestrateur simulé |
+| `ORKESTRIA_OFFLINE=1` | `ai/.env` | Désactive Gemini (démo sans internet) |
+
+Si le module IA plante, le backend revient automatiquement à l'orchestrateur simulé : la démo ne s'arrête jamais.
+
+**Tests** (base SQLite temporaire, sans PostgreSQL ni Gemini) :
+
+```bash
+python -m pytest tests -q
+```
+
 ---
 
 ## Lancer le serveur
