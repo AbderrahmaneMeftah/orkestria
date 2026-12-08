@@ -1,0 +1,7 @@
+name,sku,unit_price,delivery_days,is_priority
+Fournisseur A,P001,180,2,true
+Fournisseur B,P001,170,5,false
+Fournisseur A,P002,95,2,true
+Fournisseur B,P002,90,4,false
+Fournisseur A,P003,410,3,true
+Fournisseur B,P003,395,6,false

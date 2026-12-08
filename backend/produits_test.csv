@@ -1,0 +1,4 @@
+sku,name,current_stock,safety_stock,avg_weekly_sales
+P001,Farine 25kg,12,20,15
+P002,Huile 5L,80,30,20
+P003,Sucre 50kg,5,10,8
