@@ -1,0 +1,18 @@
+produit_id,fournisseur,prix_unitaire,delai_jours
+P001,Distri Atlas,90,2
+P001,Souss Grossiste,85,5
+P002,Distri Atlas,62,2
+P002,Souss Grossiste,58,5
+P003,Distri Atlas,7.2,2
+P003,Souss Grossiste,6.8,5
+P004,Moulins du Sud,210,3
+P004,Distri Atlas,225,2
+P005,Nord Laitier Distribution,7.5,1
+P005,Souss Grossiste,7.1,4
+P006,Nord Laitier Distribution,14.5,1
+P006,Distri Atlas,13.9,2
+P007,Distri Atlas,38,2
+P007,Souss Grossiste,35,5
+P008,Hygiène Plus,9.5,3
+P008,Distri Atlas,10.2,2
+P009,Hygiène Plus,95,3

@@ -1,0 +1,10 @@
+produit_id,produit,categorie,unite,stock_actuel,commandes_en_cours,ventes_30j,stock_securite
+P001,Huile de tournesol 5L,huile,bidon,40,30,300,20
+P002,Huile d'olive 1L,huile,bouteille,60,0,30,10
+P003,Sucre en morceaux 1kg,sucre,paquet,15,20,450,30
+P004,Farine T55 25kg,farine,sac,10,0,60,8
+P005,Lait UHT 1L,lait,brique,200,50,2400,100
+P006,Fromage fondu 16 portions,fromage,boîte,40,0,600,30
+P007,Thé vert 500g,thé,paquet,25,0,90,10
+P008,Eau de Javel 1L,produits d'entretien,bouteille,120,0,150,20
+P009,Savon liquide 5L,produits d'entretien,bidon,8,0,36,5
