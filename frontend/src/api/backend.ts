@@ -176,7 +176,7 @@ function toSuppliers(offers: ApiSupplierOffer[]): Supplier[] {
       city: '—',
       category: 'Fournisseur',
       onTimeRate: 95,
-      qualityScore: 4.5,
+      qualityScore: 90, // not in the DB yet: neutral score out of 100
       avgDeliveryDays: Math.round((rows.reduce((s, r) => s + r.delivery_days, 0) / rows.length) * 10) / 10,
       paymentTerms: '—',
       isPreferred: rows.some((r) => r.is_priority),
@@ -262,7 +262,7 @@ function toPurchaseOrder(wf: ApiWorkflow, orders: ApiOrder[]): PurchaseOrder {
     createdBy: 'OrkestrIA (Gemini + LangGraph)',
     status,
     workflowId: wfIdOf(wf.id),
-    notes: wf.objective,
+    notes: '', // the manager's note (sent as comment with the decision)
     humanModified: false,
     lines,
   };
