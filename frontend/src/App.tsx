@@ -28,6 +28,7 @@ import { SuppliersPage } from './components/SuppliersPage';
 import { ValidationPage } from './components/ValidationPage';
 import { HistoryPage } from './components/HistoryPage';
 import { computePoTotal } from './utils/orchestrator';
+import * as backend from './api/backend';
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -48,7 +49,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
-  const [suppliers] = useState(INITIAL_SUPPLIERS);
+  const [suppliers, setSuppliers] = useState(INITIAL_SUPPLIERS);
+  // true = data and AI come from the FastAPI backend; false = mock data (backend unreachable)
+  const [backendMode, setBackendMode] = useState<boolean>(false);
   const [dataSources, setDataSources] = useState<DataSource[]>(INITIAL_DATA_SOURCES);
   const [businessMemory, setBusinessMemory] = useState<BusinessRule[]>(INITIAL_BUSINESS_MEMORY);
   const [workflows, setWorkflows] = useState<WorkflowItem[]>(INITIAL_WORKFLOWS);
@@ -68,6 +71,72 @@ export default function App() {
       root.classList.remove('dark');
     }
   }, [isDark]);
+
+  const refreshFromBackend = async (user: UserAccount) => {
+    const data = await backend.loadAll(user);
+    setProducts(data.products);
+    setSuppliers(data.suppliers);
+    setWorkflows(data.workflows);
+    setPurchaseOrders(data.purchaseOrders);
+    setHistory(data.history);
+    return data;
+  };
+
+  const handleLogin = async (
+    demoUser: UserAccount,
+    credentials: { email: string; password: string }
+  ): Promise<string | void> => {
+    try {
+      const user = await backend.login(credentials.email, credentials.password);
+      const data = await refreshFromBackend(user);
+      if (data.workflows[0]) setSelectedWorkflowId(data.workflows[0].id);
+      if (data.purchaseOrders[0]) setSelectedPoId(data.purchaseOrders[0].id);
+      setMessages([
+        {
+          id: 'msg-welcome-backend',
+          sender: 'assistant',
+          text:
+            `Bonjour ${user.name} ! Je suis connecté à vos données (${data.products.length} produits, ` +
+            `${data.suppliers.length} fournisseurs). Écrivez votre objectif en français, en darija ou en arabe, ` +
+            'par exemple : « Prépare le plan d’achat de la semaine prochaine, budget max 20000 DH ».',
+          timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+      setBackendMode(true);
+      setCurrentUser(user);
+      setActivePage('dashboard');
+    } catch (err) {
+      if (err instanceof backend.BackendUnreachable) {
+        // Backend off: demo mode with the mock data
+        console.warn(err.message, '-> mode démo (données fictives)');
+        setBackendMode(false);
+        setCurrentUser(demoUser);
+        setActivePage('dashboard');
+        return;
+      }
+      return err instanceof Error ? err.message : 'Connexion impossible.';
+    }
+  };
+
+  const handleLogout = () => {
+    backend.logout();
+    setBackendMode(false);
+    setCurrentUser(null);
+    setProducts(INITIAL_PRODUCTS);
+    setSuppliers(INITIAL_SUPPLIERS);
+    setWorkflows(INITIAL_WORKFLOWS);
+    setPurchaseOrders(INITIAL_PURCHASE_ORDERS);
+    setHistory(INITIAL_HISTORY);
+    setMessages(INITIAL_MESSAGES);
+  };
+
+  const handleBackendChat = async (message: string) => {
+    const result = await backend.chat(message);
+    if (currentUser) await refreshFromBackend(currentUser);
+    setSelectedWorkflowId(result.workflowId);
+    if (result.poId) setSelectedPoId(result.poId);
+    return result;
+  };
 
   const handleImportProducts = (newProducts: ProductItem[], fileName: string) => {
     setProducts(newProducts);
@@ -195,6 +264,17 @@ export default function App() {
     const targetPo = purchaseOrders.find((p) => p.id === poId);
     if (!targetPo || !currentUser) return;
 
+    if (backendMode && decision !== 'Révision demandée') {
+      // Decisions are saved by the backend (approvals table), then we reload everything
+      backend
+        .decidePurchaseOrder(targetPo, decision, note)
+        .then(() => refreshFromBackend(currentUser))
+        .catch((err: unknown) =>
+          window.alert(err instanceof Error ? err.message : 'Erreur lors de la validation.')
+        );
+      return;
+    }
+
     setPurchaseOrders((prev) =>
       prev.map((po) => (po.id === poId ? { ...po, status: decision, notes: note } : po))
     );
@@ -290,12 +370,7 @@ export default function App() {
 
   if (!currentUser) {
     return (
-      <LoginPage
-        onLogin={(user) => {
-          setCurrentUser(user);
-          setActivePage('dashboard');
-        }}
-      />
+      <LoginPage onLogin={handleLogin} />
     );
   }
 
@@ -304,7 +379,7 @@ export default function App() {
       currentUser={currentUser}
       activePage={activePage}
       onNavigate={setActivePage}
-      onLogout={() => setCurrentUser(null)}
+      onLogout={handleLogout}
       isDark={isDark}
       onToggleDark={setIsDark}
       searchQuery={searchQuery}
@@ -355,6 +430,7 @@ export default function App() {
             setBusinessMemory((prev) => prev.filter((r) => r.id !== id))
           }
           onCreateOrchestration={handleCreateOrchestration}
+          onBackendChat={backendMode ? handleBackendChat : undefined}
           onSelectWorkflowAndNavigate={(wfId) => {
             setSelectedWorkflowId(wfId);
             setActivePage('workflows');

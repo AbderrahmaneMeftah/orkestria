@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import Base, engine
 from app.models import user, product, supplier, workflow, order, approval  # noqa: F401
-from app.routers import auth, imports, products, dashboard, workflows, chat, orders, history
+from app.routers import auth, imports, products, dashboard, workflows, chat, orders, history, suppliers
 
 Base.metadata.create_all(bind=engine)
 
@@ -25,6 +25,7 @@ app.include_router(workflows.router)
 app.include_router(chat.router)
 app.include_router(orders.router)
 app.include_router(history.router)
+app.include_router(suppliers.router)
 
 
 @app.get("/")

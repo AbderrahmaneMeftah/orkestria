@@ -37,6 +37,9 @@ def test_chat_uses_ai_then_resumes_after_decisions():
         with open(HERE / name, "rb") as f:
             assert client.post(route, headers=h, files={"file": (name, f, "text/csv")}).status_code == 200
 
+    offers = client.get("/suppliers", headers=h).json()
+    assert len(offers) == 6 and {"product_sku", "unit_price", "delivery_days"} <= offers[0].keys()
+
     r = client.post("/chat", headers=h, json={"message": "Prépare le plan d'achat de la semaine prochaine"})
     assert r.status_code == 200, r.text
     wf, orders = r.json()["workflow"], r.json()["orders"]
