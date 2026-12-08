@@ -42,6 +42,8 @@ interface DashboardPageProps {
   purchaseOrders: PurchaseOrder[];
   searchQuery: string;
   onImportProducts: (newProducts: ProductItem[], fileName: string) => void;
+  /** Connected to the backend: the file is imported into the database. Returns a message. */
+  onImportFileToBackend?: (file: File) => Promise<string>;
   onSyncSource: (sourceId: string) => void;
   onNavigate: (page: PageId) => void;
   onOpenPo: (poId: string) => void;
@@ -57,6 +59,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   purchaseOrders,
   searchQuery,
   onImportProducts,
+  onImportFileToBackend,
   onSyncSource,
   onNavigate,
   onOpenPo,
@@ -107,6 +110,16 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (onImportFileToBackend) {
+      try {
+        setImportNotice(await onImportFileToBackend(file));
+      } catch (err) {
+        setImportNotice(err instanceof Error ? err.message : 'Import impossible.');
+      } finally {
+        if (fileInputRef.current) fileInputRef.current.value = '';
+      }
+      return;
+    }
     try {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: 'array' });

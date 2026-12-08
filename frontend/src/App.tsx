@@ -138,6 +138,25 @@ export default function App() {
     return result;
   };
 
+  const handleImportFileToBackend = async (file: File) => {
+    const message = await backend.importFile(file);
+    if (currentUser) await refreshFromBackend(currentUser);
+    setDataSources((prev) => [
+      {
+        id: `SRC-${Date.now()}`,
+        name: file.name,
+        type: file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'Excel',
+        lastSync: 'À l’instant',
+        daysSinceSync: 0,
+        recordCount: 0,
+        accessLevel: 'Création brouillons',
+        status: 'Synchronisé',
+      },
+      ...prev,
+    ]);
+    return message;
+  };
+
   const handleImportProducts = (newProducts: ProductItem[], fileName: string) => {
     setProducts(newProducts);
     setDataSources((prev) => [
@@ -398,6 +417,7 @@ export default function App() {
           purchaseOrders={purchaseOrders}
           searchQuery={searchQuery}
           onImportProducts={handleImportProducts}
+          onImportFileToBackend={backendMode ? handleImportFileToBackend : undefined}
           onSyncSource={handleSyncSource}
           onNavigate={setActivePage}
           onOpenPo={(poId) => {

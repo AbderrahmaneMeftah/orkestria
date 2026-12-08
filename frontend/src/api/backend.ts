@@ -324,6 +324,41 @@ export async function loadAll(currentUser: UserAccount): Promise<BackendData> {
   };
 }
 
+// ---------- Import an Excel / CSV file into the database ----------
+async function upload(path: string, file: File): Promise<{ created: number; updated: number }> {
+  const form = new FormData();
+  form.append('file', file);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new BackendUnreachable(`Backend injoignable (${API_URL})`);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = (data as { detail?: unknown }).detail;
+    throw new BackendError(typeof detail === 'string' ? detail : `Erreur ${res.status}`);
+  }
+  return data as { created: number; updated: number };
+}
+
+/** Products file (sku, name, current_stock, safety_stock, avg_weekly_sales) or
+ *  suppliers file (sku, name, unit_price, delivery_days, is_priority): we try products first. */
+export async function importFile(file: File): Promise<string> {
+  try {
+    const r = await upload('/import/products', file);
+    return `${r.created + r.updated} produits importés depuis ${file.name} (${r.created} nouveaux, ${r.updated} mis à jour).`;
+  } catch (err) {
+    if (!(err instanceof BackendError) || !err.message.includes('Colonnes manquantes')) throw err;
+  }
+  const r = await upload('/import/suppliers', file);
+  return `${r.created + r.updated} offres fournisseurs importées depuis ${file.name} (${r.created} nouvelles, ${r.updated} mises à jour).`;
+}
+
 // ---------- Chat with the AI orchestrator ----------
 export interface ChatResult {
   reply: string;
