@@ -49,15 +49,25 @@ def comprendre_demande(state: State) -> dict:
     return {"intent": intent.model_dump(), "source_intent": source}
 
 
+def _correspond(produit: dict, categorie: str) -> bool:
+    """A product matches a category by its category column, or by its name
+    (the backend database has no category column: "huile" matches "Huile de tournesol 5L")."""
+    c = _norm(categorie)
+    return c == _norm(produit.get("categorie") or "") or c in _norm(produit["produit"])
+
+
 def charger_donnees(state: State) -> dict:
-    produits, fournisseurs = _charger()
+    # The backend can pass its own data (from PostgreSQL) in the input state;
+    # otherwise we read the Excel/CSV files.
+    if state.get("produits") is not None and state.get("fournisseurs") is not None:
+        produits, fournisseurs = state["produits"], state["fournisseurs"]
+    else:
+        produits, fournisseurs = _charger()
     avertissements = []
     demandees = state["intent"].get("categories") or []
     if demandees:
-        voulues = {_norm(c) for c in demandees}
-        filtres = [p for p in produits if _norm(p["categorie"]) in voulues]
-        connues = {_norm(p["categorie"]) for p in produits}
-        inconnues = [c for c in demandees if _norm(c) not in connues]
+        filtres = [p for p in produits if any(_correspond(p, c) for c in demandees)]
+        inconnues = [c for c in demandees if not any(_correspond(p, c) for p in produits)]
         if inconnues:
             avertissements.append(f"Catégories sans produits dans les données: {', '.join(inconnues)}")
         if filtres:

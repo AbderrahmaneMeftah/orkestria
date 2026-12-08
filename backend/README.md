@@ -314,7 +314,7 @@ L'orchestrateur actuel est une **simulation** qui s'appuie sur les vraies donné
 
 | Module | Point d'intégration |
 |---|---|
-| **IA / orchestration** (Gemini + LangGraph) | Remplacer le contenu de `run_mock_orchestrator()` dans `app/services/mock_orchestrator.py`. La fonction reçoit `(db, user, message)` et doit renvoyer `(workflow, orders)`. Le champ `workflows.thread_id` est prévu pour mettre un graphe LangGraph en pause et le reprendre après la validation humaine. |
+| **IA / orchestration** (Gemini + LangGraph) | **Branché.** `POST /chat` appelle `run_orchestrator()` de `app/services/ai_orchestrator.py` : il lit produits et fournisseurs en base, lance le graphe de `ai/orkestria` (Gemini comprend la demande et rédige la recommandation, les calculs restent en Python), enregistre le `thread_id` et crée les commandes `a_valider`. Quand plus aucune commande n'attend, `finalize_workflow()` reprend le graphe avec les décisions du gérant et ajoute l'étape « Validation humaine » avec le % accepté / modifié / rejeté. Si le module IA est absent ou échoue, on revient automatiquement à `run_mock_orchestrator()` ; `ORKESTRIA_AI=0` dans `.env` force la simulation. La clé Gemini se lit dans `ai/.env`. |
 | **Fonctions métier** (`read_excel`, `analyze_stock`, `calculate_quantity`, `compare_suppliers`, `check_budget`, `create_order_draft`) | Appelées depuis l'orchestrateur à la place de la logique provisoire. |
 | **Frontend** | Consomme les routes ci-dessus. L'URL de base est celle du serveur ; le CORS est ouvert pendant le développement. Le détail de chaque format JSON est visible sur `/docs`. |
 
@@ -324,7 +324,7 @@ L'orchestrateur actuel est une **simulation** qui s'appuie sur les vraies donné
 
 **Limites actuelles**
 
-- L'orchestrateur est simulé (pas encore d'appel à Gemini).
+- Le graphe IA garde sa pause en mémoire : si le serveur redémarre avant la validation, les décisions sont bien enregistrées mais l'étape de statistiques IA n'est pas ajoutée.
 - `POST /auth/register` est ouverte à tous pour faciliter la démonstration.
 - Le CORS autorise toutes les origines (`*`).
 - Les règles métier sont fixées dans le code, pas encore éditables.
