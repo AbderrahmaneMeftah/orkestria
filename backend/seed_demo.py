@@ -1,6 +1,7 @@
 """Fill the database for the demo (from backend/ with the venv active):
 
-    python seed_demo.py                 # demo accounts + the Excel files of tools/data/
+    python seed_demo.py                 # demo accounts + the Excel files of tools/data/maroc/ (40 products)
+    python seed_demo.py --full          # the big Moroccan files (4 303 products, 8 606 offers)
     python seed_demo.py --reset         # same, but empties products/suppliers/workflows first
     python seed_demo.py produits.xlsx fournisseurs.xlsx   # other files (.xlsx or .csv)
 
@@ -30,6 +31,7 @@ from app.services.import_service import import_products, import_suppliers, read_
 
 HERE = Path(__file__).resolve().parent
 TOOLS_DATA = HERE.parent / "tools" / "data"
+MAROC_DATA = TOOLS_DATA / "maroc"
 DEMO_PASSWORD = "Atlas@2026!"
 DEMO_USERS = [
     ("k.bennani@atlas-distrib.ma", "Karim Bennani", "manager"),
@@ -38,7 +40,11 @@ DEMO_USERS = [
 ]
 
 
-def _default_files() -> tuple[Path, Path]:
+def _default_files(full: bool = False) -> tuple[Path, Path]:
+    suffix = "_full" if full else ""
+    produits, fournisseurs = MAROC_DATA / f"produits{suffix}.xlsx", MAROC_DATA / f"fournisseurs{suffix}.xlsx"
+    if produits.exists() and fournisseurs.exists():
+        return produits, fournisseurs
     if (TOOLS_DATA / "produits.xlsx").exists() and (TOOLS_DATA / "fournisseurs.xlsx").exists():
         return TOOLS_DATA / "produits.xlsx", TOOLS_DATA / "fournisseurs.xlsx"
     return HERE / "produits_test.csv", HERE / "fournisseurs_test.csv"
@@ -46,9 +52,9 @@ def _default_files() -> tuple[Path, Path]:
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    args = [a for a in sys.argv[1:] if a != "--reset"]
+    args = [a for a in sys.argv[1:] if a not in ("--reset", "--full")]
     reset = "--reset" in sys.argv
-    produits, fournisseurs = (Path(args[0]), Path(args[1])) if len(args) >= 2 else _default_files()
+    produits, fournisseurs = (Path(args[0]), Path(args[1])) if len(args) >= 2 else _default_files("--full" in sys.argv)
 
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
