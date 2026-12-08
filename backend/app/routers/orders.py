@@ -11,6 +11,7 @@ from app.models.user import User
 from app.models.workflow import Workflow
 from app.schemas.chat import OrderOut
 from app.schemas.order import DecisionRequest
+from app.services.ai_orchestrator import finalize_workflow
 from app.services.mock_orchestrator import order_to_dict
 
 router = APIRouter(prefix="/orders", tags=["Orders"])
@@ -101,6 +102,7 @@ def decide(
         ).all()
         workflow = db.get(Workflow, order.workflow_id)
         workflow.status = "termine" if "approuve" in statuses else "refuse"
+        finalize_workflow(db, workflow)  # resume the AI graph: Human Advantage stats
 
     db.commit()
     db.refresh(order)
