@@ -49,17 +49,18 @@ export function getCriticalProducts(products: ProductItem[]): ProductItem[] {
 export const BUDGET_CAP_DH = 50000;
 
 // 'fr-FR' and not 'fr-MA': fr-MA writes 36.821 (dot for thousands), which looks like a decimal.
-// Here: 36 821 DH and 234,53 DH everywhere.
+// Here: 36 821 DH and 234,53 DH everywhere. The thin space (U+202F) of fr-FR is almost
+// invisible in the Outfit font, so we use a normal non-breaking space (U+00A0).
 const DH_INT = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const DH_DEC = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 export function formatDH(amount: number): string {
-  return `${DH_INT.format(Math.round(amount))} DH`;
+  return `${DH_INT.format(Math.round(amount)).replace(/\u202f/g, '\u00a0')} DH`;
 }
 
 /** Unit prices: always 2 decimals with a comma (234,53 DH). */
 export function formatPriceDH(amount: number): string {
-  return `${DH_DEC.format(amount)} DH`;
+  return `${DH_DEC.format(amount).replace(/\u202f/g, '\u00a0')} DH`;
 }
 
 /** Category guessed from the product name (the database has no category column yet). */
