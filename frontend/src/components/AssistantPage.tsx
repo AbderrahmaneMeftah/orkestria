@@ -338,9 +338,9 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   const latestWorkflow = workflows[0];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-8.5rem)]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-7rem)] 2xl:h-[calc(100vh-8rem)] lg:min-h-[540px] items-stretch">
       {/* Left / Center: Conversational Orchestrator */}
-      <div className="lg:col-span-7 xl:col-span-8 ork-card flex flex-col overflow-hidden">
+      <div className="lg:col-span-7 xl:col-span-8 ork-card flex flex-col h-full min-h-0 overflow-hidden">
         {/* Top Context Banner */}
         <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-[#FAF6F2] dark:bg-[#172338]">
           <div className="flex items-center gap-3 min-w-0">
@@ -359,7 +359,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Messages Feed */}
-        <div className="flex-1 min-h-0 p-5 space-y-4 overflow-y-auto max-h-[540px] lg:max-h-none">
+        <div className="flex-1 min-h-[280px] lg:min-h-0 p-5 space-y-4 overflow-y-auto max-h-[520px] lg:max-h-none">
           {messages.map((msg) => {
             const isUser = msg.sender === 'user';
             return (
@@ -376,7 +376,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 <div
                   className={`max-w-[85%] rounded-xl px-4 py-3.5 text-sm space-y-3 ${
                     isUser
-                      ? 'bg-[#132238] text-white'
+                      ? 'bg-[#132238] dark:bg-[#1E3A8A] text-white'
                       : msg.isError
                       ? 'bg-red-50 dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300 border border-red-200 dark:border-red-900'
                       : 'bg-[#F6F7F9] dark:bg-[#19263C] text-[#132238] dark:text-slate-100 border border-slate-200 dark:border-slate-700'
@@ -502,7 +502,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       </div>
 
       {/* Right Panel: Live Workflow Steps & Business Memory */}
-      <div className="lg:col-span-5 xl:col-span-4 ork-card flex flex-col overflow-hidden">
+      <div className="lg:col-span-5 xl:col-span-4 ork-card flex flex-col h-full min-h-0 overflow-hidden">
         <div className="p-2 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1.5 bg-[#F6F7F9] dark:bg-[#101A2B]">
           <button
             type="button"
@@ -530,7 +530,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {rightTab === 'orchestration' ? (
-          <div className="p-5 space-y-5 overflow-y-auto flex-1">
+          <div className="p-5 space-y-5 overflow-y-auto flex-1 min-h-0">
             {latestWorkflow ? (
               <>
                 <div className="space-y-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
@@ -618,7 +618,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           </div>
         ) : (
           /* Business Memory Editable Panel (PDF Section 7.3) */
-          <div className="p-5 space-y-4 overflow-y-auto flex-1">
+          <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
             <p className="ork-card-sub mt-0">
               Règles d'entreprise consultables et modifiables injectées automatiquement dans chaque analyse
               OrkestrIA.

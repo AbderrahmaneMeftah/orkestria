@@ -28,12 +28,18 @@ export const CardHeader: React.FC<{
 type Tone = 'neutral' | 'brand' | 'bronze' | 'success' | 'warning' | 'danger';
 
 const TONE_CLASSES: Record<Tone, string> = {
-  neutral: 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300',
-  brand: 'bg-[#EFF6FF] text-[#1E40AF] dark:bg-[#1E3A8A]/40 dark:text-[#93C5FD]',
-  bronze: 'bg-[#FAF6F2] text-[#78492A] ring-1 ring-inset ring-[#E6DACD] dark:bg-[#5C3A21]/30 dark:text-[#E0A978] dark:ring-[#6B4226]',
-  success: 'bg-emerald-50 text-[#15803D] dark:bg-emerald-950/50 dark:text-emerald-300',
-  warning: 'bg-amber-50 text-[#B45309] dark:bg-amber-950/50 dark:text-amber-300',
-  danger: 'bg-red-50 text-[#B91C1C] dark:bg-red-950/50 dark:text-red-300',
+  neutral:
+    'bg-slate-100 text-slate-600 dark:bg-slate-800/90 dark:text-slate-300 dark:ring-1 dark:ring-inset dark:ring-slate-700',
+  brand:
+    'bg-[#EFF6FF] text-[#1E40AF] dark:bg-[#1E3A8A]/45 dark:text-[#93C5FD] dark:ring-1 dark:ring-inset dark:ring-[#3B82F6]/35',
+  bronze:
+    'bg-[#FAF6F2] text-[#78492A] ring-1 ring-inset ring-[#E6DACD] dark:bg-[#5C3A21]/35 dark:text-[#E8B88A] dark:ring-[#8B5A2B]/60',
+  success:
+    'bg-emerald-50 text-[#15803D] dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-1 dark:ring-inset dark:ring-emerald-800/60',
+  warning:
+    'bg-amber-50 text-[#B45309] dark:bg-amber-950/60 dark:text-amber-300 dark:ring-1 dark:ring-inset dark:ring-amber-800/60',
+  danger:
+    'bg-red-50 text-[#B91C1C] dark:bg-red-950/60 dark:text-red-300 dark:ring-1 dark:ring-inset dark:ring-red-800/60',
 };
 
 export const Pill: React.FC<{ tone?: Tone; className?: string; children: React.ReactNode }> = ({

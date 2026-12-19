@@ -226,7 +226,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
       )}
 
       {/* Supplier Comparison Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
         {matchingSuppliers.map(({ supplier, quote }) => {
           const isRecommended = recommended?.supplier.id === supplier.id;
           const isInDraftPo = currentPoSupplierId === supplier.id;
@@ -238,31 +238,31 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
           return (
             <div
               key={supplier.id}
-              className={`ork-card p-5 flex flex-col justify-between gap-5 ${
+              className={`ork-card p-5 h-full flex flex-col gap-4 ${
                 isRecommended
-                  ? '!border-[#1E40AF] ring-1 ring-[#1E40AF]/20'
+                  ? '!border-[#1E40AF] dark:!border-[#3B82F6] ring-1 ring-[#1E40AF]/20 dark:ring-[#3B82F6]/30'
                   : ''
               }`}
             >
               <div className="space-y-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <h4 className="ork-card-title text-base truncate">{supplier.name}</h4>
-                    <div className="ork-meta mt-0.5">{supplier.city}</div>
+                <div className="space-y-1">
+                  <h4 className="ork-card-title text-base leading-snug">{supplier.name}</h4>
+                  <div className="min-h-[22px] flex items-center justify-between gap-2">
+                    <span className="ork-meta">{supplier.city}</span>
+                    {isRecommended && <Pill tone="brand">Option IA recommandée</Pill>}
                   </div>
-                  {isRecommended && <Pill tone="brand">Option IA recommandée</Pill>}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 py-3.5 border-y border-slate-100 dark:border-slate-800">
                   <div className="space-y-0.5">
                     <div className="ork-meta">Prix unitaire</div>
-                    <div className="text-lg font-display font-bold tracking-[-0.02em] text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
+                    <div className="text-lg font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
                       {formatPriceDH(quote.unitPrice)}
                     </div>
                   </div>
                   <div className="space-y-0.5">
                     <div className="ork-meta">Total ({qtyNeeded} u.)</div>
-                    <div className="text-lg font-display font-bold tracking-[-0.02em] text-[#5C3A21] dark:text-[#E0A978] tabular-nums whitespace-nowrap">
+                    <div className="text-lg font-display font-bold text-[#5C3A21] dark:text-[#E0A978] tabular-nums whitespace-nowrap">
                       {formatDH(totalCost)}
                     </div>
                   </div>
@@ -271,7 +271,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                 <div className="space-y-2.5 text-xs text-slate-600 dark:text-slate-300">
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <Truck className="w-3.5 h-3.5 text-[#1E40AF] shrink-0" />
+                      <Truck className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#60A5FA] shrink-0" />
                       <span>Délai de livraison</span>
                     </span>
                     <span
@@ -284,11 +284,13 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <ShieldCheck className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400 shrink-0" />
                       <span>Ponctualité historique</span>
                     </span>
                     {supplier.performanceMeasured === false ? (
-                      <span className="text-slate-400 italic whitespace-nowrap">Non mesurée</span>
+                      <span className="text-slate-400 dark:text-slate-500 italic whitespace-nowrap">
+                        Non mesurée
+                      </span>
                     ) : (
                       <span className="font-semibold tabular-nums whitespace-nowrap">
                         {supplier.onTimeRate}%
@@ -297,7 +299,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                   </div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5 text-[#8B5A2B] shrink-0" />
+                      <Clock className="w-3.5 h-3.5 text-[#8B5A2B] dark:text-[#E0A978] shrink-0" />
                       <span>Conditions & MOQ</span>
                     </span>
                     <span className="tabular-nums text-right text-[#132238] dark:text-slate-200">
@@ -309,9 +311,11 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                     </span>
                   </div>
                 </div>
+              </div>
 
+              <div className="mt-auto space-y-3 pt-1">
                 {riskDelivery && (
-                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-[11px] leading-snug text-[#B91C1C] dark:text-red-300 flex items-start gap-2">
+                  <div className="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-[11px] leading-snug text-[#B91C1C] dark:text-red-300 flex items-start gap-2">
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>
                       Risque de rupture : délai ({quote.deliveryDays}j) supérieur à la couverture (
@@ -321,37 +325,37 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                 )}
 
                 {moqWarning && (
-                  <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-[11px] leading-snug text-[#B45309] dark:text-amber-300">
+                  <div className="p-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-[11px] leading-snug text-[#B45309] dark:text-amber-300">
                     Quantité minimale exigée : {quote.minOrderQty} unités.
                   </div>
                 )}
-              </div>
 
-              <button
-                type="button"
-                onClick={() =>
-                  handleSelectSupplier(
-                    supplier.id,
-                    quote.unitPrice,
-                    quote.deliveryDays,
-                    supplier.name
-                  )
-                }
-                className={`w-full py-2.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
-                  isInDraftPo
-                    ? 'bg-[#15803D] text-white'
-                    : isRecommended
-                    ? 'bg-[#1E40AF] hover:bg-[#1E3A8A] text-white'
-                    : 'bg-[#F6F7F9] dark:bg-[#1A2840] hover:bg-[#132238] hover:text-white text-[#132238] dark:text-white border border-slate-200 dark:border-slate-700'
-                }`}
-              >
-                {isInDraftPo && <Check className="w-3.5 h-3.5 shrink-0" />}
-                <span>
-                  {isInDraftPo
-                    ? 'Sélectionné dans le Bon de Commande'
-                    : 'Choisir ce fournisseur'}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleSelectSupplier(
+                      supplier.id,
+                      quote.unitPrice,
+                      quote.deliveryDays,
+                      supplier.name
+                    )
+                  }
+                  className={`w-full py-2.5 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+                    isInDraftPo
+                      ? 'bg-[#15803D] text-white'
+                      : isRecommended
+                      ? 'bg-[#1E40AF] hover:bg-[#1E3A8A] text-white'
+                      : 'bg-[#F6F7F9] dark:bg-[#1A2840] hover:bg-[#132238] dark:hover:bg-[#243754] hover:text-white text-[#132238] dark:text-white border border-slate-200 dark:border-slate-700'
+                  }`}
+                >
+                  {isInDraftPo && <Check className="w-3.5 h-3.5 shrink-0" />}
+                  <span>
+                    {isInDraftPo
+                      ? 'Sélectionné dans le Bon de Commande'
+                      : 'Choisir ce fournisseur'}
+                  </span>
+                </button>
+              </div>
             </div>
           );
         })}
@@ -377,7 +381,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
               {suppliers.map((sup) => (
-                <tr key={sup.id} className="hover:bg-slate-50/80 dark:hover:bg-[#18253A] transition-colors">
+                <tr key={sup.id} className="align-middle hover:bg-slate-50/80 dark:hover:bg-[#18253A] transition-colors">
                   <td className="py-3.5 px-5 text-[13px] font-semibold text-[#132238] dark:text-white whitespace-nowrap">
                     {sup.name}
                   </td>

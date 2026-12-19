@@ -189,7 +189,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const chartH = 150;
   const minVal = 80000;
   const maxVal = 220000;
-  const toX = (i: number) => 20 + (i * (chartW - 40)) / (WEEKLY_FORECAST_SERIES.length - 1);
+  const toX = (i: number) => 34 + (i * (chartW - 50)) / (WEEKLY_FORECAST_SERIES.length - 1);
   const toY = (v: number) => chartH - 22 - ((v - minVal) / (maxVal - minVal)) * (chartH - 38);
 
   const histPoints = WEEKLY_FORECAST_SERIES.filter((d) => d.historical !== null)
@@ -218,7 +218,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[26px] leading-none font-display font-bold tracking-[-0.02em] text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
+            <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
               {formatDH(totalStockValue)}
             </span>
             <Pill tone="success">+8,4%</Pill>
@@ -236,7 +236,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[26px] leading-none font-display font-bold tracking-[-0.02em] text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
+            <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
               {formatDH(pendingAmount)}
             </span>
             <Pill tone="warning">{pendingOrders.length} en attente</Pill>
@@ -256,7 +256,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[26px] leading-none font-display font-bold tracking-[-0.02em] text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
+            <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
               {performanceMeasured ? `${avgOnTimeRate}%` : `${avgDeliveryDays} j`}
             </span>
             <Pill tone="success">Moyenne réseau</Pill>
@@ -274,7 +274,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <span className="text-[26px] leading-none font-display font-bold tracking-[-0.02em] text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
+            <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
               {formatDH(totalSavingsDH)}
             </span>
             <Pill tone="bronze">~{totalHoursSaved}h gagnées</Pill>
@@ -307,8 +307,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   cy="64"
                   r="54"
                   fill="none"
-                  stroke="#1E40AF"
                   strokeWidth="14"
+                  className="stroke-[#1E40AF] dark:stroke-[#3B82F6]"
                   strokeDasharray={`${nominalFrac * C} ${C}`}
                   strokeDashoffset="0"
                 />
@@ -317,8 +317,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   cy="64"
                   r="54"
                   fill="none"
-                  stroke="#8B5A2B"
                   strokeWidth="14"
+                  className="stroke-[#8B5A2B] dark:stroke-[#D49A6A]"
                   strokeDasharray={`${lowFrac * C} ${C}`}
                   strokeDashoffset={`${-(nominalFrac * C)}`}
                 />
@@ -327,8 +327,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   cy="64"
                   r="54"
                   fill="none"
-                  stroke="#B91C1C"
                   strokeWidth="14"
+                  className="stroke-[#B91C1C] dark:stroke-red-500"
                   strokeDasharray={`${critFrac * C} ${C}`}
                   strokeDashoffset={`${-((nominalFrac + lowFrac) * C)}`}
                 />
@@ -344,7 +344,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <div className="flex-1 space-y-2.5 text-xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#1E40AF] shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#1E40AF] dark:bg-[#3B82F6] shrink-0" />
                   <span>Couverture saine</span>
                 </span>
                 <span className="font-semibold tabular-nums text-[#132238] dark:text-white">
@@ -353,7 +353,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#8B5A2B] shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#8B5A2B] dark:bg-[#D49A6A] shrink-0" />
                   <span>À surveiller (&lt;7j)</span>
                 </span>
                 <span className="font-semibold tabular-nums text-[#132238] dark:text-white">
@@ -362,7 +362,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-[#B91C1C] shrink-0" />
+                  <span className="w-2.5 h-2.5 rounded-sm bg-[#B91C1C] dark:bg-red-500 shrink-0" />
                   <span>Rupture critique</span>
                 </span>
                 <span className="font-semibold tabular-nums text-[#B91C1C] dark:text-red-400">
@@ -423,9 +423,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {[100000, 140000, 180000].map((val) => (
                 <g key={val}>
                   <line
-                    x1="20"
+                    x1="34"
                     y1={toY(val)}
-                    x2={chartW - 20}
+                    x2={chartW - 16}
                     y2={toY(val)}
                     stroke="currentColor"
                     className="text-slate-200 dark:text-slate-800"
@@ -446,20 +446,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {/* Historical Solid Royal Blue */}
               <polyline
                 fill="none"
-                stroke="#1E40AF"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
+                className="stroke-[#1E40AF] dark:stroke-[#60A5FA]"
                 points={histPoints}
               />
 
               {/* Base Forecast Dashed Warm Brown */}
               <polyline
                 fill="none"
-                stroke="#8B5A2B"
                 strokeWidth="2.5"
                 strokeDasharray="5 4"
                 strokeLinecap="round"
+                className="stroke-[#8B5A2B] dark:stroke-[#E0A978]"
                 points={fcPoints}
               />
 
@@ -467,10 +467,10 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               {forecastScenario === 'optimiste' && (
                 <polyline
                   fill="none"
-                  stroke="#15803D"
                   strokeWidth="2"
                   strokeDasharray="3 3"
                   strokeLinecap="round"
+                  className="stroke-[#15803D] dark:stroke-emerald-400"
                   points={highPoints}
                 />
               )}
@@ -494,14 +494,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center gap-x-5 gap-y-1.5 ork-meta">
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-0.5 bg-[#1E40AF] inline-block" /> Réalisé
+              <span className="w-3 h-0.5 bg-[#1E40AF] dark:bg-[#60A5FA] inline-block" /> Réalisé
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-3 h-0.5 bg-[#8B5A2B] inline-block" /> Prévision Standard
+              <span className="w-3 h-0.5 bg-[#8B5A2B] dark:bg-[#E0A978] inline-block" /> Prévision Standard
             </span>
             {forecastScenario === 'optimiste' && (
               <span className="flex items-center gap-1.5">
-                <span className="w-3 h-0.5 bg-[#15803D] inline-block" /> Scénario Pic
+                <span className="w-3 h-0.5 bg-[#15803D] dark:bg-emerald-400 inline-block" /> Scénario Pic
               </span>
             )}
           </div>
@@ -589,7 +589,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                     <div className="flex items-center gap-2">
                       <AlertTriangle
                         className={`w-3.5 h-3.5 shrink-0 ${
-                          prod.daysUntilStockout < 2.5 ? 'text-[#B91C1C]' : 'text-[#B45309]'
+                          prod.daysUntilStockout < 2.5
+                            ? 'text-[#B91C1C] dark:text-red-400'
+                            : 'text-[#B45309] dark:text-amber-400'
                         }`}
                       />
                       <span className="text-[13px] font-semibold text-[#132238] dark:text-white truncate">
@@ -622,7 +624,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
               );
             })}
             {criticalAlerts.length === 0 && (
-              <p className="text-xs text-slate-500 py-6 text-center">
+              <p className="text-xs text-slate-500 dark:text-slate-400 py-6 text-center">
                 Aucune alerte critique correspondant au filtre.
               </p>
             )}

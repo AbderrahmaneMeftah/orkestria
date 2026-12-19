@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { PurchaseOrder, WorkflowItem, WorkflowStatus } from '../types';
 import { computePoTotal, formatDH } from '../utils/orchestrator';
+import { CardHeader, Pill, StatusPill } from './ui';
 
 interface WorkflowsPageProps {
   workflows: WorkflowItem[];
@@ -83,7 +84,7 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
     <div className="space-y-5">
       {/* Status Filter Tabs */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800">
+        <div className="ork-card inline-flex flex-wrap items-center gap-1 p-1">
           {(['Tous', 'À valider', 'En cours', 'Terminé', 'Refusé'] as const).map((tab) => (
             <button
               key={tab}
@@ -100,13 +101,13 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
           ))}
         </div>
 
-        <div className="text-xs text-slate-500 dark:text-slate-400 font-mono">
+        <div className="ork-meta tabular-nums">
           {filtered.length} processus affiché(s)
         </div>
       </div>
 
       {/* Master-Detail Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Left List of Workflows */}
         <div className="lg:col-span-4 space-y-3">
           {filtered.map((wf) => {
@@ -118,49 +119,57 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
                 key={wf.id}
                 type="button"
                 onClick={() => onSelectWorkflow(wf.id)}
-                className={`w-full text-left rounded-xl p-4 border transition-colors cursor-pointer space-y-2.5 ${
+                className={`w-full text-left rounded-xl p-4 border transition-colors cursor-pointer space-y-3 ${
                   isSelected
                     ? 'bg-[#132238] text-white border-[#132238] dark:bg-[#1A2D4A] dark:border-[#3B82F6]'
-                    : 'bg-white dark:bg-[#131F33] border-slate-200 dark:border-slate-800 hover:border-[#8B5A2B]'
+                    : 'bg-white dark:bg-[#131F33] border-slate-200 dark:border-slate-800 hover:border-[#8B5A2B] dark:hover:border-[#D49A6A]'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 text-[11px]">
+                <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`font-mono ${
-                      isSelected ? 'text-[#E0A978]' : 'text-[#8B5A2B] dark:text-[#D49A6A]'
+                    className={`text-[11px] font-mono font-medium ${
+                      isSelected ? 'text-[#E0A978]' : 'text-[#8B5A2B] dark:text-[#E0A978]'
                     }`}
                   >
                     {wf.id}
                   </span>
-                  <span
-                    className={`inline-flex items-center gap-1 font-medium ${
-                      isSelected ? 'text-white' : meta.text
-                    }`}
-                  >
-                    {meta.icon}
-                    <span>{wf.status}</span>
-                  </span>
+                  {isSelected ? (
+                    <span className="ork-pill bg-white/15 text-white">
+                      {meta.icon}
+                      <span>{wf.status}</span>
+                    </span>
+                  ) : (
+                    <StatusPill status={wf.status} />
+                  )}
                 </div>
 
                 <div
-                  className={`font-display text-sm font-semibold leading-snug ${
+                  className={`font-display text-[15px] font-semibold leading-snug tracking-[-0.01em] ${
                     isSelected ? 'text-white' : 'text-[#132238] dark:text-white'
                   }`}
                 >
                   {wf.title}
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-[11px] opacity-80">
-                    <span>
+                <div className="space-y-1.5">
+                  <div
+                    className={`flex items-center justify-between gap-2 text-[11px] ${
+                      isSelected ? 'text-slate-300' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    <span className="tabular-nums">
                       {completedCount} / {wf.steps.length} étapes
                     </span>
-                    <span className="font-mono">{wf.createdAt}</span>
+                    <span className="font-mono tabular-nums truncate">{wf.createdAt}</span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-slate-200/30 dark:bg-slate-700 overflow-hidden">
+                  <div
+                    className={`h-1.5 rounded-full overflow-hidden ${
+                      isSelected ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800'
+                    }`}
+                  >
                     <div
                       className={`h-full rounded-full ${
-                        isSelected ? 'bg-[#E0A978]' : 'bg-[#1E40AF]'
+                        isSelected ? 'bg-[#E0A978]' : 'bg-[#1E40AF] dark:bg-[#60A5FA]'
                       }`}
                       style={{ width: `${(completedCount / Math.max(1, wf.steps.length)) * 100}%` }}
                     />
@@ -171,7 +180,7 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
           })}
 
           {filtered.length === 0 && (
-            <div className="rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-6 text-center text-xs text-slate-500">
+            <div className="ork-card p-6 text-center text-xs text-slate-500 dark:text-slate-400">
               Aucun workflow ne correspond à ce filtre.
             </div>
           )}
@@ -179,31 +188,31 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
 
         {/* Right Detailed Pipeline & Audit View */}
         {activeWorkflow && (
-          <div className="lg:col-span-8 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-6 space-y-6">
+          <div className="lg:col-span-8 ork-card p-5 sm:p-6 space-y-6">
             {/* Header */}
             <div className="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-200 dark:border-slate-800">
-              <div className="space-y-1.5 max-w-2xl">
-                <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  <span>{activeWorkflow.id}</span>
-                  <span>·</span>
-                  <span>Demandé par {activeWorkflow.requestedBy}</span>
-                  <span>·</span>
-                  <span>{activeWorkflow.createdAt}</span>
+              <div className="space-y-1.5 min-w-0 max-w-2xl">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="ork-meta font-mono">{activeWorkflow.id}</span>
+                  <StatusPill status={activeWorkflow.status} />
+                  <span className="ork-meta">
+                    Demandé par {activeWorkflow.requestedBy} · {activeWorkflow.createdAt}
+                  </span>
                 </div>
-                <h2 className="font-display text-lg font-semibold text-[#132238] dark:text-white">
+                <h2 className="font-display text-lg font-semibold tracking-[-0.015em] text-[#132238] dark:text-white leading-snug">
                   {activeWorkflow.title}
                 </h2>
-                <p className="text-sm text-slate-600 dark:text-slate-300">
+                <p className="text-[13.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
                   {activeWorkflow.objective}
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
                 {activeWorkflow.status === 'En cours' && (
                   <button
                     type="button"
                     onClick={() => onAdvanceStep(activeWorkflow.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <Play className="w-3.5 h-3.5" />
                     <span>Exécuter l'étape suivante</span>
@@ -213,62 +222,65 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onOpenLinkedPo(linkedPo.id)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5C3A21] hover:bg-[#492D19] text-white text-xs font-medium cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#5C3A21] hover:bg-[#492D19] text-white text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                   >
-                    <span>
+                    <span className="tabular-nums">
                       {linkedPo.reference} ({linkedPo.status} · {formatDH(linkedPoTotal ?? 0)})
                     </span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3.5 h-3.5 shrink-0" />
                   </button>
                 )}
               </div>
             </div>
 
             {/* Step-by-Step Visual Pipeline */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-semibold text-[#5C3A21] dark:text-[#E0A978]">
-                Séquence d'orchestration ({activeWorkflow.steps.length} étapes)
-              </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="space-y-3.5">
+              <CardHeader
+                as="h3"
+                title={`Séquence d'orchestration (${activeWorkflow.steps.length} étapes)`}
+              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
                 {activeWorkflow.steps.map((step) => {
                   const isDone = step.status === 'completed';
                   const isActive = step.status === 'active';
                   return (
                     <div
                       key={step.id}
-                      className={`rounded-xl p-4 border transition-colors ${
+                      className={`rounded-xl p-4 border transition-colors flex flex-col justify-between gap-2.5 ${
                         isActive
-                          ? 'bg-[#FAF6F2] dark:bg-[#1B2638] border-[#8B5A2B]'
+                          ? 'bg-[#FAF6F2] dark:bg-[#231B16] border-[#8B5A2B] dark:border-[#A97142]'
                           : isDone
                           ? 'bg-[#F8FAFC] dark:bg-[#162235] border-slate-200 dark:border-slate-700'
                           : 'bg-white dark:bg-[#111B2B] border-slate-200 dark:border-slate-800 opacity-65'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <span className="text-xs font-semibold text-[#132238] dark:text-white flex items-center gap-2">
-                          <span
-                            className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center ${
-                              isDone
-                                ? 'bg-[#1E40AF] text-white'
-                                : isActive
-                                ? 'bg-[#8B5A2B] text-white'
-                                : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                            }`}
-                          >
-                            {step.index}
+                      <div className="space-y-1.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-[13px] font-semibold text-[#132238] dark:text-white flex items-center gap-2 leading-snug">
+                            <span
+                              className={`w-5 h-5 rounded-full text-[11px] font-mono flex items-center justify-center shrink-0 ${
+                                isDone
+                                  ? 'bg-[#1E40AF] text-white'
+                                  : isActive
+                                  ? 'bg-[#8B5A2B] text-white'
+                                  : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {step.index}
+                            </span>
+                            <span>{step.title}</span>
                           </span>
-                          <span>{step.title}</span>
-                        </span>
-                        <span className="text-[11px] font-mono text-slate-400">{step.timestamp}</span>
+                          <span className="ork-meta font-mono shrink-0">{step.timestamp}</span>
+                        </div>
+                        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                          {step.index === 5 && linkedPo
+                            ? `Bon ${linkedPo.reference} (${linkedPo.lines.length} lignes · Total HT calculé : ${formatDH(
+                                linkedPoTotal ?? 0
+                              )}) — statut : ${linkedPo.status}.`
+                            : step.detail}
+                        </p>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                        {step.index === 5 && linkedPo
-                          ? `Bon ${linkedPo.reference} (${linkedPo.lines.length} lignes · Total HT calculé : ${formatDH(
-                              linkedPoTotal ?? 0
-                            )}) — statut : ${linkedPo.status}.`
-                          : step.detail}
-                      </p>
-                      <div className="mt-2 text-[11px] font-mono text-[#1E40AF] dark:text-[#93C5FD]">
+                      <div className="text-[11px] font-mono text-[#1E40AF] dark:text-[#93C5FD]">
                         Source : {step.source}
                       </div>
                     </div>
@@ -278,22 +290,24 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
             </div>
 
             {/* Sources, Anomalies & Recommendation */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
-              <div className="space-y-3">
-                <div className="text-xs font-semibold text-[#132238] dark:text-white flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-[#1E40AF]" />
-                  <span>Sources consultées</span>
-                </div>
-                <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1">
-                  {activeWorkflow.sourcesConsulted.map((src) => (
-                    <div key={src} className="font-mono">
-                      · {src}
-                    </div>
-                  ))}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-5 border-t border-slate-200 dark:border-slate-800">
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#132238] dark:text-white flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#60A5FA] shrink-0" />
+                    <span>Sources consultées</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeWorkflow.sourcesConsulted.map((src) => (
+                      <Pill key={src} tone="neutral" className="font-mono">
+                        {src}
+                      </Pill>
+                    ))}
+                  </div>
                 </div>
 
-                <div className="pt-2">
-                  <div className="text-xs font-semibold text-[#132238] dark:text-white mb-1">
+                <div className="space-y-1.5">
+                  <div className="text-xs font-semibold text-[#132238] dark:text-white">
                     Recommandation de l'IA
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -302,31 +316,33 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <div className="text-xs font-semibold text-[#B45309] dark:text-amber-400 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Anomalies & Points de vigilance</span>
-                </div>
-                {activeWorkflow.anomalies.length > 0 ? (
-                  <div className="space-y-1.5">
-                    {activeWorkflow.anomalies.map((anom, idx) => (
-                      <div
-                        key={idx}
-                        className="p-2.5 rounded-lg bg-[#FAF6F2] dark:bg-[#231B16] border border-[#E5D3C0] dark:border-[#6B4226] text-xs text-slate-700 dark:text-slate-200"
-                      >
-                        {anom}
-                      </div>
-                    ))}
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <div className="text-xs font-semibold text-[#B45309] dark:text-amber-400 flex items-center gap-1.5">
+                    <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
+                    <span>Anomalies & Points de vigilance</span>
                   </div>
-                ) : (
-                  <p className="text-xs text-slate-500">Aucune anomalie critique signalée.</p>
-                )}
+                  {activeWorkflow.anomalies.length > 0 ? (
+                    <div className="space-y-2">
+                      {activeWorkflow.anomalies.map((anom, idx) => (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-lg bg-[#FAF6F2] dark:bg-[#231B16] border border-[#E5D3C0] dark:border-[#6B4226] text-xs text-slate-700 dark:text-slate-200 leading-relaxed"
+                        >
+                          {anom}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="ork-meta">Aucune anomalie critique signalée.</p>
+                  )}
+                </div>
 
-                <div className="pt-2">
-                  <div className="text-xs font-semibold text-[#132238] dark:text-white mb-1">
+                <div className="space-y-1">
+                  <div className="text-xs font-semibold text-[#132238] dark:text-white">
                     Prochaine étape attendue
                   </div>
-                  <p className="text-xs text-[#5C3A21] dark:text-[#E0A978] font-medium">
+                  <p className="text-xs text-[#5C3A21] dark:text-[#E0A978] font-medium leading-relaxed">
                     {activeWorkflow.nextStep}
                   </p>
                 </div>

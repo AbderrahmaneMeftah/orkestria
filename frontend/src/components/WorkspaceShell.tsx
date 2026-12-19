@@ -19,6 +19,7 @@ import {
 import { PageId, ProductItem, PurchaseOrder, UserAccount, WorkflowItem } from '../types';
 import { computeAvailableStock, getCriticalProducts } from '../utils/orchestrator';
 import { LogoMark } from './LogoMark';
+import { CardHeader, Facts, Pill } from './ui';
 
 interface WorkspaceShellProps {
   currentUser: UserAccount;
@@ -156,7 +157,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   </span>
                   {item.count !== undefined && (
                     <span
-                      className={`text-xs font-mono tabular-nums px-1.5 py-0.5 rounded ${
+                      className={`ork-pill tabular-nums ${
                         isActive
                           ? 'bg-[#8B5A2B] text-white'
                           : 'bg-[#1D3252] text-[#E0A978]'
@@ -219,22 +220,22 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
         {/* Top Bar (Clean 3-Zone Header) */}
-        <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#111C2D]/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#111C2D]/95 backdrop-blur-sm border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 xl:px-8 flex items-center justify-between gap-4">
           {/* Zone 1: Page Context / Breadcrumb */}
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
+              className="lg:hidden p-2 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-[#19263C] transition-colors cursor-pointer"
               aria-label="Ouvrir le menu"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display text-lg font-semibold text-[#132238] dark:text-white truncate">
+              <h1 className="font-display text-lg font-semibold tracking-[-0.01em] text-[#132238] dark:text-white truncate">
                 {PAGE_LABELS[activePage].title}
               </h1>
-              <p className="hidden sm:block text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="hidden sm:block ork-meta truncate">
                 {PAGE_LABELS[activePage].subtitle}
               </p>
             </div>
@@ -243,13 +244,13 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           {/* Zone 2: Global Search */}
           <div className="hidden md:flex items-center flex-1 max-w-sm">
             <div className="relative w-full">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 placeholder="Rechercher produit, fournisseur, BC..."
-                className="w-full pl-9 pr-4 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-sm text-[#132238] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
+                className="ork-input w-full pl-9 pr-4 py-1.5 text-sm"
               />
             </div>
           </div>
@@ -259,48 +260,67 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             <button
               type="button"
               onClick={() => setAlertsOpen((prev) => !prev)}
-              className="relative p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-200 hover:border-[#8B5A2B] transition-colors cursor-pointer"
+              className="relative p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#152033] text-slate-700 dark:text-slate-200 hover:border-[#8B5A2B] dark:hover:border-[#D49A6A] transition-colors cursor-pointer"
               aria-label="Alertes critiques"
             >
               <Bell className="w-4 h-4" />
               {criticalProducts.length > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded bg-[#B91C1C] text-white text-[10px] font-mono flex items-center justify-center">
+                <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B91C1C] text-white text-[10px] font-semibold tabular-nums flex items-center justify-center">
                   {criticalProducts.length}
                 </span>
               )}
             </button>
 
             {alertsOpen && (
-              <div className="absolute right-0 top-12 w-80 rounded-xl bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700 shadow-lg p-4 z-50 space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold text-[#132238] dark:text-white">
-                    Alertes Rupture ({criticalProducts.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setAlertsOpen(false)}
-                    className="text-xs text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 cursor-pointer"
-                  >
-                    Fermer
-                  </button>
-                </div>
+              <div className="ork-card absolute right-0 top-12 w-80 sm:w-96 dark:border-slate-700 shadow-xl p-4 z-50 space-y-3.5">
+                <CardHeader
+                  as="h3"
+                  title="Alertes Rupture"
+                  aside={
+                    <>
+                      <Pill tone="danger" className="tabular-nums">
+                        {criticalProducts.length}
+                      </Pill>
+                      <button
+                        type="button"
+                        onClick={() => setAlertsOpen(false)}
+                        className="text-xs text-slate-500 dark:text-slate-400 hover:text-[#132238] dark:hover:text-white transition-colors cursor-pointer"
+                      >
+                        Fermer
+                      </button>
+                    </>
+                  }
+                />
                 <div className="space-y-2 max-h-64 overflow-y-auto">
                   {criticalProducts.map((prod) => (
                     <div
                       key={prod.id}
-                      className="p-2.5 rounded-lg bg-[#FAF6F2] dark:bg-[#1D283A] border border-[#E6DACD] dark:border-slate-700 flex items-start gap-2.5"
+                      className="p-3 rounded-lg bg-[#FAF6F2] dark:bg-[#19263C] border border-[#E6DACD] dark:border-slate-700 flex items-start gap-2.5"
                     >
-                      <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" />
-                      <div className="min-w-0 flex-1">
-                        <div className="text-xs font-medium text-[#132238] dark:text-white truncate">
+                      <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0 mt-0.5" />
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="text-xs font-semibold text-[#132238] dark:text-white truncate">
                           {prod.name}
                         </div>
-                        <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">
-                          Rupture {prod.daysUntilStockout.toFixed(1).replace('.', ',')} j · Stock {prod.currentStock} · Réservé {prod.reservedQty} · Dispo {computeAvailableStock(prod)} · En cours {prod.inTransitQty}
-                        </div>
+                        <Facts
+                          items={[
+                            {
+                              label: 'Rupture',
+                              value: `${prod.daysUntilStockout.toFixed(1).replace('.', ',')} j`,
+                              emphasis: true,
+                            },
+                            { label: 'Stock', value: prod.currentStock },
+                            { label: 'Réservé', value: prod.reservedQty },
+                            { label: 'Dispo', value: computeAvailableStock(prod) },
+                            { label: 'En cours', value: prod.inTransitQty },
+                          ]}
+                        />
                       </div>
                     </div>
                   ))}
+                  {criticalProducts.length === 0 && (
+                    <p className="ork-meta py-4 text-center">Aucune alerte critique en cours.</p>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -308,14 +328,14 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                     setAlertsOpen(false);
                     onNavigate('assistant');
                   }}
-                  className="w-full py-2 rounded-lg bg-[#1E40AF] text-white text-xs font-medium hover:bg-[#1E3A8A] transition-colors cursor-pointer"
+                  className="w-full py-2.5 px-3 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-medium transition-colors cursor-pointer"
                 >
                   Orchestrer les achats avec l’Assistant IA
                 </button>
               </div>
             )}
 
-            <div className="flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-2.5 pl-3 border-l border-slate-200 dark:border-slate-700">
               <div className="w-8 h-8 rounded-lg bg-[#5C3A21] text-white text-xs font-semibold flex items-center justify-center shrink-0">
                 {currentUser.initials}
               </div>
@@ -323,7 +343,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 <div className="text-xs font-semibold text-[#132238] dark:text-white whitespace-nowrap">
                   {currentUser.name}
                 </div>
-                <div className="text-[11px] text-[#8B5A2B] dark:text-[#D49A6A] whitespace-nowrap">
+                <div className="text-[11px] text-[#8B5A2B] dark:text-[#E0A978] whitespace-nowrap">
                   {currentUser.role}
                 </div>
               </div>
@@ -332,7 +352,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
         </header>
 
         {/* Page Viewport */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 2xl:p-8 max-w-[1440px] w-full mx-auto">{children}</main>
       </div>
     </div>
   );

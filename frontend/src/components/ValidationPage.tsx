@@ -212,16 +212,16 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
           )}
 
           {/* Editable Line Items Table */}
-          <div className="p-5 sm:p-6 overflow-x-auto">
+          <div className="p-4 sm:p-5 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th className="pb-3 pr-4 font-semibold">Produit & Justification IA</th>
-                  <th className="pb-3 px-3 font-semibold whitespace-nowrap">Fournisseur (modifiable)</th>
-                  <th className="pb-3 px-3 font-semibold text-center whitespace-nowrap">Qté IA</th>
-                  <th className="pb-3 px-3 font-semibold text-center whitespace-nowrap">Qté Finale</th>
-                  <th className="pb-3 px-3 font-semibold text-right whitespace-nowrap">P.U.</th>
-                  <th className="pb-3 pl-3 font-semibold text-right whitespace-nowrap">Sous-total</th>
+                  <th className="pb-3 pr-3 font-semibold">Produit & Justification IA</th>
+                  <th className="pb-3 px-2 font-semibold whitespace-nowrap">Fournisseur (modifiable)</th>
+                  <th className="pb-3 px-2 font-semibold text-center whitespace-nowrap">Qté IA</th>
+                  <th className="pb-3 px-2 font-semibold text-center whitespace-nowrap">Qté Finale</th>
+                  <th className="pb-3 px-2 font-semibold text-right whitespace-nowrap">P.U.</th>
+                  <th className="pb-3 pl-2 font-semibold text-right whitespace-nowrap">Sous-total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -239,7 +239,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                       key={line.productId}
                       className="align-top hover:bg-slate-50/70 dark:hover:bg-[#17243A]/60 transition-colors"
                     >
-                      <td className="py-4 pr-4 min-w-[210px] max-w-xs space-y-1.5">
+                      <td className="py-4 pr-3 min-w-[155px] max-w-[240px] space-y-1.5">
                         <div className="text-[13px] font-semibold text-[#132238] dark:text-white flex flex-wrap items-center gap-2 leading-snug">
                           <span>{line.productName}</span>
                           {(qtyChanged || supChanged) && (
@@ -268,7 +268,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                         </p>
                       </td>
 
-                      <td className="py-4 px-3">
+                      <td className="py-4 px-2">
                         <select
                           disabled={isLocked}
                           value={line.selectedSupplierId}
@@ -283,7 +283,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                             });
                           }}
                           title={suppliers.find((s) => s.id === line.selectedSupplierId)?.name}
-                          className="ork-input w-full min-w-[205px] max-w-[250px] px-2.5 py-1.5 text-xs"
+                          className="ork-input w-[248px] max-w-full px-2 py-1.5 text-[11.5px]"
                         >
                           {availableSuppliers.map((sup) => {
                             const q = sup.quotes.find((qt) => qt.productId === line.productId);
@@ -299,11 +299,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                         </div>
                       </td>
 
-                      <td className="py-4 px-3 text-center text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
+                      <td className="py-4 px-2 text-center text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {line.aiRecommendedQty}
                       </td>
 
-                      <td className="py-4 px-3">
+                      <td className="py-4 px-2">
                         <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                           <button
                             type="button"
@@ -313,7 +313,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: Math.max(0, line.finalQty - 5),
                               })
                             }
-                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
+                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
                             aria-label="Diminuer quantité"
                           >
                             <Minus className="w-3 h-3" />
@@ -328,7 +328,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            className="ork-input w-14 h-7 text-center bg-white dark:bg-[#19263C] font-semibold tabular-nums"
+                            className="ork-input w-13 h-7 text-center bg-white dark:bg-[#19263C] font-semibold tabular-nums"
                           />
                           <button
                             type="button"
@@ -338,7 +338,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: line.finalQty + 5,
                               })
                             }
-                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
+                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
                             aria-label="Augmenter quantité"
                           >
                             <Plus className="w-3 h-3" />
@@ -346,11 +346,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                         </div>
                       </td>
 
-                      <td className="py-4 px-3 text-right tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-200">
+                      <td className="py-4 px-2 text-right tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-200">
                         {formatPriceDH(line.unitPrice)}
                       </td>
 
-                      <td className="py-4 pl-3 text-right font-semibold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
+                      <td className="py-4 pl-2 text-right font-semibold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
                         {formatDH(subtotal)}
                       </td>
                     </tr>
@@ -380,7 +380,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
               </div>
               <div className="space-y-0.5">
                 <div className="text-xs font-medium text-[#5C3A21] dark:text-[#E0A978]">Total TTC</div>
-                <div className="text-xl font-display font-bold tracking-[-0.02em] tabular-nums whitespace-nowrap text-[#1E40AF] dark:text-[#93C5FD]">
+                <div className="text-xl font-display font-bold tabular-nums whitespace-nowrap text-[#1E40AF] dark:text-[#93C5FD]">
                   {formatDH(grossTotal)}
                 </div>
               </div>
@@ -476,11 +476,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             </div>
             <div className="pt-3 border-t border-slate-100 dark:border-slate-800 ork-meta space-y-1.5">
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#1E40AF] shrink-0" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#60A5FA] shrink-0" />
                 <span>produits.xlsx</span>
               </div>
               <div className="flex items-center gap-2">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#8B5A2B] shrink-0" />
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#8B5A2B] dark:text-[#E0A978] shrink-0" />
                 <span>fournisseurs.xlsx</span>
               </div>
             </div>
