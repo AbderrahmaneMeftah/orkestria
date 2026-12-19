@@ -13,7 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BusinessRule, ProductItem, PurchaseOrder, Supplier, UserAccount } from '../types';
-import { computeAvailableStock, computePoTotal, formatDH } from '../utils/orchestrator';
+import { BUDGET_CAP_DH, computeAvailableStock, computePoTotal, formatDH, formatPriceDH } from '../utils/orchestrator';
 
 interface ValidationPageProps {
   currentUser: UserAccount;
@@ -67,7 +67,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
           Aucun bon de commande en attente de validation.
         </p>
         <p className="text-xs text-slate-500">
-          Utilisez l'AI Assistant pour préparer un nouveau plan d'achat.
+          Utilisez l'Assistant IA pour préparer un nouveau plan d'achat.
         </p>
       </div>
     );
@@ -77,7 +77,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
   const tva = netTotal * 0.2;
   const grossTotal = netTotal + tva;
   const budgetCapActive = businessMemory.some((r) => r.id === 'MEM-01' && r.active);
-  const exceedsBudgetCap = budgetCapActive && netTotal > 20000;
+  const exceedsBudgetCap = budgetCapActive && netTotal > BUDGET_CAP_DH;
   const maxDeliveryDays = Math.max(0, ...activePo.lines.map((l) => l.deliveryDays));
   const isLocked = activePo.status === 'Approuvé' || activePo.status === 'Refusé';
 
@@ -188,7 +188,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
               <div className="text-slate-500 dark:text-slate-400">Entité légale</div>
               <div className="font-medium text-[#132238] dark:text-white">{currentUser.company}</div>
-              <div className="text-slate-500 dark:text-slate-400">Livraison souhaitée</div>
+              <div className="text-slate-500 dark:text-slate-400">Dernière livraison prévue</div>
               <div className="font-mono font-medium text-[#132238] dark:text-white">
                 {activePo.deliveryExpectedDate} (max {maxDeliveryDays}j)
               </div>
@@ -200,8 +200,8 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             <div className="mx-6 mt-5 p-3.5 rounded-lg bg-[#FAF6F2] dark:bg-[#241B15] border border-[#E5C9AC] dark:border-[#78492A] flex items-start gap-2.5 text-xs text-[#78492A] dark:text-[#E0A978]">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <strong>Alerte Mémoire Métier (Plafond 20 000 DH) :</strong> Le montant net (
-                <span className="font-mono">{formatDH(netTotal)}</span>) dépasse le seuil autonome de 20 000 DH.
+                <strong>Alerte Mémoire Métier (Plafond {formatDH(BUDGET_CAP_DH)}) :</strong> Le montant net (
+                <span className="font-mono">{formatDH(netTotal)}</span>) dépasse le seuil autonome de {formatDH(BUDGET_CAP_DH)}.
                 Une validation explicite du Gérant ou Administrateur est obligatoire.
               </div>
             </div>
@@ -271,13 +271,14 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                               deliveryDays: quote?.deliveryDays ?? line.deliveryDays,
                             });
                           }}
-                          className="w-48 px-2.5 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs text-[#132238] dark:text-white disabled:opacity-60"
+                          title={suppliers.find((s) => s.id === line.selectedSupplierId)?.name}
+                          className="w-64 max-w-full px-2.5 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs text-[#132238] dark:text-white disabled:opacity-60"
                         >
                           {availableSuppliers.map((sup) => {
                             const q = sup.quotes.find((qt) => qt.productId === line.productId);
                             return (
                               <option key={sup.id} value={sup.id}>
-                                {sup.name} ({q?.unitPrice} DH · {q?.deliveryDays}j)
+                                {sup.name} ({q ? formatPriceDH(q.unitPrice) : '—'} · {q?.deliveryDays}j)
                               </option>
                             );
                           })}
@@ -335,7 +336,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                       </td>
 
                       <td className="py-4 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
-                        {line.unitPrice.toFixed(2)} DH
+                        {formatPriceDH(line.unitPrice)}
                       </td>
 
                       <td className="py-4 pl-3 text-right font-mono font-semibold tabular-nums text-[#132238] dark:text-white">
@@ -469,11 +470,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
               <div className="flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#1E40AF]" />
-                <span>stocks_ventes_atlas_S50.xlsx</span>
+                <span>produits.xlsx</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <FileSpreadsheet className="w-3.5 h-3.5 text-[#8B5A2B]" />
-                <span>devis_souss_negoce_041.pdf</span>
+                <span>fournisseurs.xlsx</span>
               </div>
             </div>
           </div>

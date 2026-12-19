@@ -8,7 +8,7 @@ from app.models.user import User
 from app.models.workflow import Workflow
 
 # Règles métier provisoires (viendront de la Business Memory plus tard)
-BUDGET_MAX = 20000
+BUDGET_MAX = 50000  # same cap as the frontend (src/utils/orchestrator.ts BUDGET_CAP_DH)
 MAX_DELIVERY_DAYS = 3
 WEEKS_TO_COVER = 1
 

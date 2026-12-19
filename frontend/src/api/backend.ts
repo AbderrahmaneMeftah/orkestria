@@ -6,6 +6,7 @@
  * (src/data/mockData.ts): the demo never stops.
  */
 import { DEMO_USERS } from '../data/mockData';
+import { guessCategory } from '../utils/orchestrator';
 import {
   HistoryEntry,
   ProductItem,
@@ -109,6 +110,17 @@ const SOURCES = ['Base PostgreSQL (produits & fournisseurs)', 'Orchestrateur IA 
 export const supplierIdFromName = (name: string): string =>
   'SUP-' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-');
 
+const CITIES = [
+  'Casablanca', 'Rabat', 'Fès', 'Fes', 'Marrakech', 'Tanger', 'Agadir', 'Meknès', 'Meknes', 'Oujda',
+  'Kénitra', 'Kenitra', 'Tétouan', 'Tetouan', 'Safi', 'El Jadida', 'Nador', 'Khouribga', 'Settat',
+  'Laayoune', 'Larache', 'Essaouira', 'Khemisset', 'Taza', 'Mohammedia',
+];
+
+/** The supplier names of the demo files contain the city ("Distri Atlas Casablanca"). */
+function cityFromName(name: string): string {
+  return CITIES.find((c) => name.includes(c)) || '—';
+}
+
 const poIdOf = (workflowId: number) => `PO-${workflowId}`;
 const wfIdOf = (workflowId: number) => `WF-${workflowId}`;
 const poRefOf = (workflowId: number) => `BC-2026-${String(workflowId).padStart(3, '0')}`;
@@ -149,7 +161,7 @@ function toProducts(products: ApiProduct[], offers: ApiSupplierOffer[]): Product
       id: p.sku,
       sku: p.sku,
       name: p.name,
-      category: 'Alimentaire',
+      category: guessCategory(p.name),
       unit: 'Unité',
       currentStock: p.current_stock,
       reservedQty: 0,
@@ -173,10 +185,12 @@ function toSuppliers(offers: ApiSupplierOffer[]): Supplier[] {
     return {
       id,
       name,
-      city: '—',
+      city: cityFromName(name),
       category: 'Fournisseur',
-      onTimeRate: 95,
-      qualityScore: 90, // not in the DB yet: neutral score out of 100
+      // Punctuality / quality / payment terms are not in the DB yet: we do not invent them.
+      onTimeRate: 0,
+      qualityScore: 0,
+      performanceMeasured: false,
       avgDeliveryDays: Math.round((rows.reduce((s, r) => s + r.delivery_days, 0) / rows.length) * 10) / 10,
       paymentTerms: '—',
       isPreferred: rows.some((r) => r.is_priority),

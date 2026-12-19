@@ -72,9 +72,9 @@ interface AssistantApiResponse {
 }
 
 const SUGGESTED_PROMPTS = [
-  'Prépare-moi le plan d’achat de la semaine prochaine. Vérifie les stocks, les commandes en cours et compare les fournisseurs.',
-  'Quels produits risquent une rupture sous 4 jours et quelles quantités recommandes-tu ?',
-  'Compare les fournisseurs pour l’Huile de Table Cristal 5L et le Détergent Pro 5L selon nos règles métier.',
+  'Prépare le plan d’achat de la semaine prochaine.',
+  'Prépare le plan d’achat de la semaine prochaine, budget max 50000 DH.',
+  'Wjjed lia commande dyal had simana, ghir les produits li ghadi ysaliw.',
 ];
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({
@@ -223,7 +223,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
         const newWorkflow: WorkflowItem = {
           id: createdWfId,
-          title: data.workflowTitle || 'Orchestration AI Assistant',
+          title: data.workflowTitle || 'Orchestration Assistant IA',
           objective: trimmed,
           requestedBy: currentUser.name,
           createdAt: `Aujourd'hui · ${nowTime}`,
@@ -274,7 +274,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           createdBy: `OrkestrIA · Demandé par ${currentUser.name}`,
           status: 'En attente',
           workflowId: createdWfId,
-          notes: `Généré depuis l'AI Assistant suite à : "${trimmed}"`,
+          notes: `Généré depuis l'Assistant IA suite à : "${trimmed}"`,
           humanModified: false,
           lines: validLines,
         };
@@ -337,7 +337,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   const latestWorkflow = workflows[0];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[calc(100vh-8.5rem)]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-8.5rem)]">
       {/* Left / Center: Conversational Orchestrator */}
       <div className="lg:col-span-7 xl:col-span-8 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
         {/* Top Context Banner */}
@@ -362,7 +362,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Messages Feed */}
-        <div className="flex-1 p-5 space-y-4 overflow-y-auto max-h-[540px]">
+        <div className="flex-1 min-h-0 p-5 space-y-4 overflow-y-auto max-h-[540px] lg:max-h-none">
           {messages.map((msg) => {
             const isUser = msg.sender === 'user';
             return (

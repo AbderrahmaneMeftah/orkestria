@@ -86,10 +86,21 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   const criticalCount = products.filter((p) => getProductCoverageStatus(p) === 'critique').length;
   const totalCount = Math.max(1, products.length);
 
+  const performanceMeasured = suppliers.some((s) => s.performanceMeasured !== false);
   const avgOnTimeRate =
     suppliers.length > 0
       ? (suppliers.reduce((sum, s) => sum + s.onTimeRate, 0) / suppliers.length).toFixed(1).replace('.', ',')
       : '0,0';
+  const avgDeliveryDays =
+    suppliers.length > 0
+      ? (suppliers.reduce((sum, s) => sum + s.avgDeliveryDays, 0) / suppliers.length).toFixed(1).replace('.', ',')
+      : '0,0';
+  // Supplier widget: 6 suppliers max, so the card keeps the height of its neighbours.
+  const SUPPLIER_WIDGET_MAX = 6;
+  const supplierRanking = [...suppliers].sort((a, b) =>
+    performanceMeasured ? b.onTimeRate - a.onTimeRate : a.avgDeliveryDays - b.avgDeliveryDays
+  );
+  const slowestDelay = Math.max(1, ...suppliers.map((s) => s.avgDeliveryDays));
   const totalSavingsDH = history.reduce((sum, h) => sum + h.estimatedSavingsDH, 0);
   const totalHoursSaved = (
     history.reduce((sum, h) => sum + h.timeSavedMinutes, 0) / 60
@@ -261,7 +272,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         <div className="rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-5 space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-              Livraison à Temps (Fournisseurs)
+              {performanceMeasured ? 'Livraison à Temps (Fournisseurs)' : 'Délai moyen Fournisseurs'}
             </span>
             <div className="w-8 h-8 rounded-lg bg-[#EFF6FF] dark:bg-[#1E3A8A]/40 text-[#1E40AF] dark:text-[#93C5FD] flex items-center justify-center">
               <CheckCircle2 className="w-4 h-4" />
@@ -269,7 +280,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
           </div>
           <div className="flex items-baseline gap-2.5">
             <span className="text-2xl font-display font-bold text-[#132238] dark:text-white font-mono tabular-nums">
-              {avgOnTimeRate}%
+              {performanceMeasured ? `${avgOnTimeRate}%` : `${avgDeliveryDays} j`}
             </span>
             <span className="text-xs font-medium text-[#15803D] dark:text-emerald-400">
               Moyenne réseau
@@ -546,14 +557,25 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         {/* Supplier Punctuality Breakdown */}
         <div className="lg:col-span-3 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
-          <h2 className="font-display text-sm font-semibold text-[#132238] dark:text-white">
-            Fiabilité Fournisseurs
-          </h2>
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-display text-sm font-semibold text-[#132238] dark:text-white">
+              {performanceMeasured ? 'Fiabilité Fournisseurs' : 'Fournisseurs les plus rapides'}
+            </h2>
+            {suppliers.length > SUPPLIER_WIDGET_MAX && (
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
+                {SUPPLIER_WIDGET_MAX} / {suppliers.length}
+              </span>
+            )}
+          </div>
 
           <div className="space-y-3">
-            {[...suppliers]
-              .sort((a, b) => b.onTimeRate - a.onTimeRate)
+            {supplierRanking
+              .slice(0, SUPPLIER_WIDGET_MAX)
               .map((s, idx) => {
+                // bar = on-time rate, or speed when punctuality is not measured (fastest = longest bar)
+                const barWidth = performanceMeasured
+                  ? s.onTimeRate
+                  : Math.max(8, Math.round((1 - s.avgDeliveryDays / (slowestDelay + 1)) * 100));
                 const barColors = ['bg-[#1E40AF]', 'bg-[#3B82F6]', 'bg-[#8B5A2B]', 'bg-[#B45309]'];
                 return (
                   <div key={s.id} className="space-y-1">
@@ -562,13 +584,14 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                         {s.name}
                       </span>
                       <span className="font-mono text-slate-500 dark:text-slate-400 tabular-nums shrink-0 ml-2">
-                        {s.onTimeRate}% · {s.avgDeliveryDays}j
+                        {performanceMeasured ? `${s.onTimeRate}% · ` : ''}
+                        {String(s.avgDeliveryDays).replace('.', ',')} j
                       </span>
                     </div>
                     <div className="h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
                       <div
                         className={`h-full rounded-full ${barColors[idx % barColors.length]}`}
-                        style={{ width: `${s.onTimeRate}%` }}
+                        style={{ width: `${barWidth}%` }}
                       />
                     </div>
                   </div>
@@ -581,7 +604,9 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             onClick={() => onNavigate('suppliers')}
             className="w-full py-2 px-3 rounded-lg bg-[#FAF6F2] dark:bg-[#1D283A] border border-[#E6DACD] dark:border-slate-700 text-xs font-medium text-[#5C3A21] dark:text-[#E0A978] hover:border-[#8B5A2B] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span>Matrice de comparaison</span>
+            <span>
+              {suppliers.length > SUPPLIER_WIDGET_MAX ? `Voir les ${suppliers.length} fournisseurs` : 'Matrice de comparaison'}
+            </span>
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>

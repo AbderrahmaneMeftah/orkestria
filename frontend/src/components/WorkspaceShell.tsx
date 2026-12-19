@@ -41,7 +41,7 @@ const PAGE_LABELS: Record<PageId, { title: string; subtitle: string }> = {
     subtitle: 'Indicateurs clés, couverture des stocks et alertes critiques',
   },
   assistant: {
-    title: 'AI Assistant',
+    title: 'Assistant IA',
     subtitle: 'Formulez un objectif métier en langage naturel',
   },
   workflows: {
@@ -84,8 +84,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const criticalProducts = getCriticalProducts(products);
 
   const navItems: { id: PageId; label: string; icon: React.ReactNode; count?: number }[] = [
-    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-4 h-4" /> },
-    { id: 'assistant', label: 'AI Assistant', icon: <MessageSquareText className="w-4 h-4" /> },
+    { id: 'dashboard', label: 'Tableau de bord', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'assistant', label: 'Assistant IA', icon: <MessageSquareText className="w-4 h-4" /> },
     {
       id: 'workflows',
       label: 'Workflows',
@@ -99,7 +99,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       icon: <ClipboardCheck className="w-4 h-4" />,
       count: pendingPoCount > 0 ? pendingPoCount : undefined,
     },
-    { id: 'history', label: 'History', icon: <History className="w-4 h-4" /> },
+    { id: 'history', label: 'Historique', icon: <History className="w-4 h-4" /> },
   ];
 
   const handleNavClick = (page: PageId) => {
@@ -310,7 +310,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   }}
                   className="w-full py-2 rounded-lg bg-[#1E40AF] text-white text-xs font-medium hover:bg-[#1E3A8A] transition-colors cursor-pointer"
                 >
-                  Orchestrer les achats dans AI Assistant
+                  Orchestrer les achats avec l’Assistant IA
                 </button>
               </div>
             )}

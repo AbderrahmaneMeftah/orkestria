@@ -5,6 +5,7 @@ import {
   computeAvailableStock,
   computeRecommendedQty,
   formatDH,
+  formatPriceDH,
   getBestSupplierForProduct,
   getProductCoverageStatus,
 } from '../utils/orchestrator';
@@ -106,8 +107,35 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="text-xs text-slate-500 dark:text-slate-400" htmlFor="product-select">
+            Produit
+          </label>
+          <select
+            id="product-select"
+            value={activeProduct?.id ?? ''}
+            onChange={(e) => {
+              setSelectedProductId(e.target.value);
+              setConfirmationMsg('');
+            }}
+            className="min-w-[280px] max-w-full px-3 py-2 rounded-lg bg-[#F8FAFC] dark:bg-[#18253A] border border-slate-200 dark:border-slate-700 text-xs text-[#132238] dark:text-white"
+          >
+            {[...filteredProducts]
+              .sort((a, b) => a.daysUntilStockout - b.daysUntilStockout)
+              .map((prod) => (
+                <option key={prod.id} value={prod.id}>
+                  {prod.name} · couverture {prod.daysUntilStockout.toFixed(1).replace('.', ',')} j
+                </option>
+              ))}
+          </select>
+          <span className="text-[11px] text-slate-500 dark:text-slate-400">Les plus urgents :</span>
+        </div>
+
         <div className="flex flex-wrap gap-2">
-          {filteredProducts.map((prod) => {
+          {[...filteredProducts]
+            .sort((a, b) => a.daysUntilStockout - b.daysUntilStockout)
+            .slice(0, 6)
+            .map((prod) => {
             const isActive = prod.id === activeProduct?.id;
             const urgent = getProductCoverageStatus(prod) === 'critique';
             return (
@@ -231,7 +259,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                   <div>
                     <div className="text-[11px] text-slate-500 dark:text-slate-400">Prix unitaire</div>
                     <div className="text-lg font-display font-bold text-[#132238] dark:text-white font-mono tabular-nums">
-                      {quote.unitPrice} DH
+                      {formatPriceDH(quote.unitPrice)}
                     </div>
                   </div>
                   <div>
@@ -263,7 +291,11 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                       <ShieldCheck className="w-3.5 h-3.5 text-[#15803D]" />
                       <span>Ponctualité historique</span>
                     </span>
-                    <span className="font-mono font-semibold">{supplier.onTimeRate}%</span>
+                    {supplier.performanceMeasured === false ? (
+                      <span className="text-slate-400 italic">Non mesurée</span>
+                    ) : (
+                      <span className="font-mono font-semibold">{supplier.onTimeRate}%</span>
+                    )}
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="flex items-center gap-1.5">
@@ -271,7 +303,11 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                       <span>Conditions & MOQ</span>
                     </span>
                     <span className="font-mono">
-                      {supplier.paymentTerms} · min {quote.minOrderQty}
+                      {supplier.performanceMeasured === false
+                        ? quote.minOrderQty > 0
+                          ? `min ${quote.minOrderQty}`
+                          : 'Sans minimum'
+                        : `${supplier.paymentTerms} · min ${quote.minOrderQty}`}
                     </span>
                   </div>
                 </div>
@@ -348,10 +384,16 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                 <tr key={sup.id} className="hover:bg-slate-50 dark:hover:bg-[#18253A]">
                   <td className="py-3 px-4 font-semibold text-[#132238] dark:text-white">{sup.name}</td>
                   <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{sup.city}</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums">{sup.onTimeRate}%</td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums">{sup.qualityScore}/100</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums">
+                    {sup.performanceMeasured === false ? <span className="text-slate-400 italic font-sans">Non mesurée</span> : `${sup.onTimeRate}%`}
+                  </td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums">
+                    {sup.performanceMeasured === false ? <span className="text-slate-400 italic font-sans">Non mesurée</span> : `${sup.qualityScore}/100`}
+                  </td>
                   <td className="py-3 px-4 text-right font-mono tabular-nums">{sup.avgDeliveryDays} j</td>
-                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">{sup.paymentTerms}</td>
+                  <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
+                    {sup.performanceMeasured === false ? <span className="text-slate-400 italic">À renseigner</span> : sup.paymentTerms}
+                  </td>
                   <td className="py-3 px-4">
                     {sup.isPreferred ? (
                       <span className="font-medium text-[#1E40AF] dark:text-[#93C5FD]">

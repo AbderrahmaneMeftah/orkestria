@@ -227,7 +227,7 @@ export const WorkflowsPage: React.FC<WorkflowsPageProps> = ({
             {/* Step-by-Step Visual Pipeline */}
             <div className="space-y-3">
               <h3 className="text-xs font-semibold text-[#5C3A21] dark:text-[#E0A978]">
-                Séquence d'orchestration (6 étapes)
+                Séquence d'orchestration ({activeWorkflow.steps.length} étapes)
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {activeWorkflow.steps.map((step) => {

@@ -52,6 +52,8 @@ export interface Supplier {
   qualityScore: number;
   avgDeliveryDays: number;
   paymentTerms: string;
+  /** false = ponctualité / qualité / paiement not in the database yet (shown as "Non mesuré"). */
+  performanceMeasured?: boolean;
   isPreferred: boolean;
   contactEmail: string;
   contactPhone: string;

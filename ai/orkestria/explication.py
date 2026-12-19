@@ -5,6 +5,7 @@ to Gemini; it is told never to compute or invent numbers.
 """
 
 import json
+import re
 import sys
 
 from . import config, llm
@@ -26,7 +27,10 @@ Règles:
   n'emploie pas le mot urgent), puis le choix des fournisseurs et pourquoi
   (le champ "pourquoi" explique la raison; reformule-la dans la langue demandée).
 - N'affiche jamais de codes techniques (identifiants, noms de champs).
-- Parle au gérant directement, poliment, sans formule d'accueil.
+- Parle au gérant directement, poliment. Ne commence JAMAIS par une salutation
+  (pas de "Bonjour", "Salam", "Salut"): commence directement par le plan.
+- Ne répète pas la même phrase pour chaque produit: regroupe les produits qui ont
+  la même raison dans une seule phrase (ex: "Huile, sucre et lait: le moins cher, livré à temps").
 - Dis si le budget est dépassé et quels produits on peut reporter.
 - Termine en rappelant que rien n'est commandé sans la validation du gérant.
 - Texte simple, sans markdown, sans titres."""
@@ -36,6 +40,13 @@ RAISONS_FR = {
     "plus_rapide_evite_rupture": "plus rapide: le moins cher livrerait après la rupture",
     "seul_fournisseur": "seul fournisseur disponible",
     "plus_rapide_rupture_inevitable": "le plus rapide, mais la rupture arrive avant la livraison",
+}
+
+GROUPES_FR = {
+    "moins_cher": "Fournisseur le moins cher, livré à temps",
+    "plus_rapide_evite_rupture": "Fournisseur plus rapide pour éviter la rupture",
+    "seul_fournisseur": "Seul fournisseur disponible",
+    "plus_rapide_rupture_inevitable": "Fournisseur le plus rapide, rupture quand même probable",
 }
 
 
@@ -58,25 +69,41 @@ def _resume(intent: dict, propositions: list[dict], budget: dict) -> dict:
     }
 
 
+def _dh(x: float) -> str:
+    """36 821 DH (French format, no decimals)."""
+    return f"{x:,.0f}".replace(",", " ") + " DH"
+
+
 def _fallback(intent: dict, propositions: list[dict], budget: dict) -> str:
-    """Template text when Gemini is not available (French)."""
+    """Template text when Gemini is not available (French). Products with the
+    same reason are grouped in one sentence, so the text stays short."""
     if not propositions:
         return ("Aucun achat nécessaire sur cet horizon: le stock couvre les besoins. "
                 "Rien n'est commandé sans votre validation.")
     parts = [f"Plan d'achat sur {intent.get('horizon_jours')} jours: {len(propositions)} produit(s) "
-             f"à commander pour un total de {budget['total']:,.2f} DH."]
-    urgents = [p["produit"] for p in propositions if p["priorite"] == "urgent"]
+             f"à commander pour un total de {_dh(budget['total'])}."]
+    urgents = [p for p in propositions if p["priorite"] == "urgent"]
     if urgents:
-        parts.append("Urgent: " + ", ".join(urgents) + ".")
+        parts.append("Urgent: " + ", ".join(f"{p['produit']} ({p['qte']} chez {p['fournisseur']})"
+                                             for p in urgents) + ".")
+    par_raison: dict[str, list[str]] = {}
     for p in propositions:
-        parts.append(f"{p['produit']}: {p['qte']} {p['unite']} chez {p['fournisseur']} "
-                     f"({RAISONS_FR[p['raison_choix']]}).")
+        par_raison.setdefault(p["raison_choix"], []).append(p["produit"])
+    for raison, produits in par_raison.items():
+        parts.append(f"{GROUPES_FR[raison]}: " + ", ".join(produits) + ".")
     if budget.get("depasse"):
         reporter = [p["produit"] for p in propositions if p["produit_id"] in budget["a_reporter"]]
-        parts.append(f"Budget dépassé de {budget['depassement']:,.2f} DH; on peut reporter: "
+        parts.append(f"Budget dépassé de {_dh(budget['depassement'])}; on peut reporter: "
                      + ", ".join(reporter) + ".")
     parts.append("Rien n'est commandé sans votre validation.")
     return " ".join(parts)
+
+
+def _sans_salutation(texte: str) -> str:
+    """Gemini sometimes still starts with "Bonjour." on its own line: remove it."""
+    texte = texte.strip()
+    reste = re.sub(r"^(bonjour|salam|salut|hello)\b[^.!,\n]{0,40}[.!,]?\s*", "", texte, flags=re.IGNORECASE).strip()
+    return reste[:1].upper() + reste[1:] if reste else texte
 
 
 def expliquer(intent: dict, propositions: list[dict], budget: dict) -> tuple[str, str]:
@@ -86,7 +113,7 @@ def expliquer(intent: dict, propositions: list[dict], budget: dict) -> tuple[str
         contenu = (f"Langue de la réponse: {langue}.\nPlan:\n"
                    + json.dumps(_resume(intent, propositions, budget), ensure_ascii=False))
         try:
-            return llm.generate(contenu, SYSTEM_PROMPT).strip(), "gemini"
+            return _sans_salutation(llm.generate(contenu, SYSTEM_PROMPT)), "gemini"
         except Exception as e:
             print(f"Gemini explanation failed ({type(e).__name__}), using fallback.", file=sys.stderr)
     return _fallback(intent, propositions, budget), "fallback"
