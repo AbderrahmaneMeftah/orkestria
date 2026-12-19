@@ -13,7 +13,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BusinessRule, ProductItem, PurchaseOrder, Supplier, UserAccount } from '../types';
-import { computeAvailableStock, computePoTotal, formatDH } from '../utils/orchestrator';
+import { BUDGET_CAP_DH, computeAvailableStock, computePoTotal, formatDH, formatPriceDH } from '../utils/orchestrator';
+import { CardHeader, Facts, Pill, StatusPill } from './ui';
 
 interface ValidationPageProps {
   currentUser: UserAccount;
@@ -62,12 +63,12 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
 
   if (!activePo) {
     return (
-      <div className="rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-10 text-center space-y-2">
+      <div className="ork-card p-10 text-center space-y-2">
         <p className="text-sm font-medium text-[#132238] dark:text-white">
           Aucun bon de commande en attente de validation.
         </p>
-        <p className="text-xs text-slate-500">
-          Utilisez l'AI Assistant pour préparer un nouveau plan d'achat.
+        <p className="ork-card-sub">
+          Utilisez l'Assistant IA pour préparer un nouveau plan d'achat.
         </p>
       </div>
     );
@@ -77,7 +78,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
   const tva = netTotal * 0.2;
   const grossTotal = netTotal + tva;
   const budgetCapActive = businessMemory.some((r) => r.id === 'MEM-01' && r.active);
-  const exceedsBudgetCap = budgetCapActive && netTotal > 20000;
+  const exceedsBudgetCap = budgetCapActive && netTotal > BUDGET_CAP_DH;
   const maxDeliveryDays = Math.max(0, ...activePo.lines.map((l) => l.deliveryDays));
   const isLocked = activePo.status === 'Approuvé' || activePo.status === 'Refusé';
 
@@ -138,9 +139,14 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                     : 'bg-white dark:bg-[#131F33] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-800 hover:border-[#8B5A2B]'
                 }`}
               >
-                <span className="font-mono">{po.reference}</span>
-                <span>·</span>
-                <span>{po.status}</span>
+                <span className="font-mono font-semibold">{po.reference}</span>
+                {isSelected ? (
+                  <span className="rounded-full px-2 py-0.5 text-[11px] bg-white/15 text-white whitespace-nowrap">
+                    {po.status}
+                  </span>
+                ) : (
+                  <StatusPill status={po.status} />
+                )}
               </button>
             );
           })}
@@ -158,26 +164,22 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
       )}
 
       {/* Main Purchase Order Sheet + Right Control Panel (Inspired by PO #119 UI) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Center Document Sheet */}
-        <div className="lg:col-span-8 xl:col-span-9 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 overflow-hidden">
+        <div className="lg:col-span-8 xl:col-span-9 ork-card overflow-hidden">
           {/* Document Header */}
-          <div className="p-6 border-b border-slate-200 dark:border-slate-800 bg-[#FAF6F2] dark:bg-[#162338] flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5 text-xs font-mono text-[#78492A] dark:text-[#E0A978]">
-                <span>Bon de Commande {activePo.reference}</span>
-                <span>·</span>
-                <span>{activePo.status}</span>
+          <div className="p-5 sm:p-6 border-b border-slate-200 dark:border-slate-800 bg-[#FAF6F2] dark:bg-[#162338] flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-medium text-[#78492A] dark:text-[#E0A978]">
+                  Bon de Commande <span className="font-mono font-semibold">{activePo.reference}</span>
+                </span>
+                <StatusPill status={activePo.status} />
                 {activePo.humanModified && (
-                  <>
-                    <span>·</span>
-                    <span className="font-semibold text-[#1E40AF] dark:text-[#93C5FD]">
-                      Ajusté par le responsable
-                    </span>
-                  </>
+                  <Pill tone="brand">Ajusté par le responsable</Pill>
                 )}
               </div>
-              <h2 className="font-display text-xl font-semibold text-[#132238] dark:text-white">
+              <h2 className="font-display text-lg sm:text-xl font-semibold tracking-[-0.015em] text-[#132238] dark:text-white leading-snug">
                 {activePo.title}
               </h2>
               <p className="text-xs text-slate-600 dark:text-slate-300">
@@ -185,11 +187,13 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
-              <div className="text-slate-500 dark:text-slate-400">Entité légale</div>
-              <div className="font-medium text-[#132238] dark:text-white">{currentUser.company}</div>
-              <div className="text-slate-500 dark:text-slate-400">Livraison souhaitée</div>
-              <div className="font-mono font-medium text-[#132238] dark:text-white">
+            <div className="grid grid-cols-[auto_auto] gap-x-5 gap-y-1.5 text-xs shrink-0">
+              <div className="ork-label">Entité légale</div>
+              <div className="font-medium text-[#132238] dark:text-white whitespace-nowrap">
+                {currentUser.company}
+              </div>
+              <div className="ork-label">Dernière livraison prévue</div>
+              <div className="font-medium tabular-nums text-[#132238] dark:text-white whitespace-nowrap">
                 {activePo.deliveryExpectedDate} (max {maxDeliveryDays}j)
               </div>
             </div>
@@ -197,27 +201,27 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
 
           {/* Governance / Memory Warnings */}
           {exceedsBudgetCap && (
-            <div className="mx-6 mt-5 p-3.5 rounded-lg bg-[#FAF6F2] dark:bg-[#241B15] border border-[#E5C9AC] dark:border-[#78492A] flex items-start gap-2.5 text-xs text-[#78492A] dark:text-[#E0A978]">
+            <div className="mx-5 sm:mx-6 mt-5 p-3.5 rounded-lg bg-[#FAF6F2] dark:bg-[#241B15] border border-[#E5C9AC] dark:border-[#78492A] flex items-start gap-2.5 text-xs text-[#78492A] dark:text-[#E0A978] leading-relaxed">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <strong>Alerte Mémoire Métier (Plafond 20 000 DH) :</strong> Le montant net (
-                <span className="font-mono">{formatDH(netTotal)}</span>) dépasse le seuil autonome de 20 000 DH.
+                <strong>Alerte Mémoire Métier (Plafond {formatDH(BUDGET_CAP_DH)}) :</strong> Le montant net (
+                <span className="font-semibold tabular-nums whitespace-nowrap">{formatDH(netTotal)}</span>) dépasse le seuil autonome de {formatDH(BUDGET_CAP_DH)}.
                 Une validation explicite du Gérant ou Administrateur est obligatoire.
               </div>
             </div>
           )}
 
           {/* Editable Line Items Table */}
-          <div className="p-6 overflow-x-auto">
+          <div className="p-4 sm:p-5 overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400">
+              <thead className="border-b border-slate-200 dark:border-slate-700 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th className="pb-3 pr-3 font-medium">Produit & Justification IA</th>
-                  <th className="pb-3 px-3 font-medium">Fournisseur (modifiable)</th>
-                  <th className="pb-3 px-3 font-medium text-center">Qté IA</th>
-                  <th className="pb-3 px-3 font-medium text-center">Qté Finale</th>
-                  <th className="pb-3 px-3 font-medium text-right">P.U.</th>
-                  <th className="pb-3 pl-3 font-medium text-right">Sous-total</th>
+                  <th className="pb-3 pr-3 font-semibold">Produit & Justification IA</th>
+                  <th className="pb-3 px-2 font-semibold whitespace-nowrap">Fournisseur (modifiable)</th>
+                  <th className="pb-3 px-2 font-semibold text-center whitespace-nowrap">Qté IA</th>
+                  <th className="pb-3 px-2 font-semibold text-center whitespace-nowrap">Qté Finale</th>
+                  <th className="pb-3 px-2 font-semibold text-right whitespace-nowrap">P.U.</th>
+                  <th className="pb-3 pl-2 font-semibold text-right whitespace-nowrap">Sous-total</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -231,33 +235,40 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                   const subtotal = line.finalQty * line.unitPrice;
 
                   return (
-                    <tr key={line.productId} className="align-top">
-                      <td className="py-4 pr-3 max-w-xs space-y-1">
-                        <div className="font-semibold text-[#132238] dark:text-white flex items-center gap-2">
+                    <tr
+                      key={line.productId}
+                      className="align-top hover:bg-slate-50/70 dark:hover:bg-[#17243A]/60 transition-colors"
+                    >
+                      <td className="py-4 pr-3 min-w-[155px] max-w-[240px] space-y-1.5">
+                        <div className="text-[13px] font-semibold text-[#132238] dark:text-white flex flex-wrap items-center gap-2 leading-snug">
                           <span>{line.productName}</span>
                           {(qtyChanged || supChanged) && (
-                            <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[#1E40AF] dark:text-[#93C5FD]">
+                            <Pill tone="brand">
                               <Edit3 className="w-3 h-3" />
                               Modifié
-                            </span>
+                            </Pill>
                           )}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-400">
+                        <div className="ork-meta font-mono">
                           {line.sku} · {line.unit}
                         </div>
                         {productInfo && (
-                          <div className="text-[11px] font-mono text-[#5C3A21] dark:text-[#E0A978]">
-                            Stock: {productInfo.currentStock} · Réservé: {productInfo.reservedQty} · Dispo:{' '}
-                            {computeAvailableStock(productInfo)} · En cours: {productInfo.inTransitQty} · Cible:{' '}
-                            {productInfo.targetStock}
-                          </div>
+                          <Facts
+                            items={[
+                              { label: 'Stock', value: productInfo.currentStock },
+                              { label: 'Réservé', value: productInfo.reservedQty },
+                              { label: 'Dispo', value: computeAvailableStock(productInfo) },
+                              { label: 'En cours', value: productInfo.inTransitQty },
+                              { label: 'Cible', value: productInfo.targetStock },
+                            ]}
+                          />
                         )}
                         <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                           {line.rationale}
                         </p>
                       </td>
 
-                      <td className="py-4 px-3">
+                      <td className="py-4 px-2">
                         <select
                           disabled={isLocked}
                           value={line.selectedSupplierId}
@@ -271,28 +282,29 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                               deliveryDays: quote?.deliveryDays ?? line.deliveryDays,
                             });
                           }}
-                          className="w-48 px-2.5 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs text-[#132238] dark:text-white disabled:opacity-60"
+                          title={suppliers.find((s) => s.id === line.selectedSupplierId)?.name}
+                          className="ork-input w-[248px] max-w-full px-2 py-1.5 text-[11.5px]"
                         >
                           {availableSuppliers.map((sup) => {
                             const q = sup.quotes.find((qt) => qt.productId === line.productId);
                             return (
                               <option key={sup.id} value={sup.id}>
-                                {sup.name} ({q?.unitPrice} DH · {q?.deliveryDays}j)
+                                {sup.name} ({q ? formatPriceDH(q.unitPrice) : '—'} · {q?.deliveryDays}j)
                               </option>
                             );
                           })}
                         </select>
-                        <div className="text-[11px] font-mono text-slate-500 dark:text-slate-400 mt-1">
+                        <div className="ork-meta tabular-nums mt-1.5">
                           Livraison : {line.deliveryDays} jour(s)
                         </div>
                       </td>
 
-                      <td className="py-4 px-3 text-center font-mono text-slate-500 dark:text-slate-400 tabular-nums">
+                      <td className="py-4 px-2 text-center text-slate-500 dark:text-slate-400 tabular-nums whitespace-nowrap">
                         {line.aiRecommendedQty}
                       </td>
 
-                      <td className="py-4 px-3">
-                        <div className="flex items-center justify-center gap-1">
+                      <td className="py-4 px-2">
+                        <div className="flex items-center justify-center gap-1 whitespace-nowrap">
                           <button
                             type="button"
                             disabled={isLocked || line.finalQty <= 0}
@@ -301,7 +313,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: Math.max(0, line.finalQty - 5),
                               })
                             }
-                            className="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
                             aria-label="Diminuer quantité"
                           >
                             <Minus className="w-3 h-3" />
@@ -316,7 +328,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: Math.max(0, Number(e.target.value) || 0),
                               })
                             }
-                            className="w-16 text-center py-1 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] font-mono font-semibold tabular-nums"
+                            className="ork-input w-13 h-7 text-center bg-white dark:bg-[#19263C] font-semibold tabular-nums"
                           />
                           <button
                             type="button"
@@ -326,7 +338,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                                 finalQty: line.finalQty + 5,
                               })
                             }
-                            className="w-7 h-7 rounded border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 cursor-pointer"
+                            className="w-7 h-7 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#19263C] text-slate-700 dark:text-slate-200 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 transition-colors cursor-pointer"
                             aria-label="Augmenter quantité"
                           >
                             <Plus className="w-3 h-3" />
@@ -334,11 +346,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                         </div>
                       </td>
 
-                      <td className="py-4 px-3 text-right font-mono tabular-nums text-slate-700 dark:text-slate-200">
-                        {line.unitPrice.toFixed(2)} DH
+                      <td className="py-4 px-2 text-right tabular-nums whitespace-nowrap text-slate-700 dark:text-slate-200">
+                        {formatPriceDH(line.unitPrice)}
                       </td>
 
-                      <td className="py-4 pl-3 text-right font-mono font-semibold tabular-nums text-[#132238] dark:text-white">
+                      <td className="py-4 pl-2 text-right font-semibold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
                         {formatDH(subtotal)}
                       </td>
                     </tr>
@@ -349,26 +361,26 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
           </div>
 
           {/* Financial Totals Footer */}
-          <div className="px-6 py-5 bg-[#F8FAFC] dark:bg-[#101A2B] border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
+          <div className="px-5 sm:px-6 py-5 bg-[#F8FAFC] dark:bg-[#101A2B] border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">
               Devise : Dirham Marocain (MAD / DH) · Aucun envoi automatique sans clic d'approbation.
             </div>
-            <div className="flex flex-wrap items-center gap-8 text-xs">
-              <div>
-                <div className="text-slate-500 dark:text-slate-400">Total Net HT</div>
-                <div className="text-base font-display font-bold font-mono tabular-nums text-[#132238] dark:text-white">
+            <div className="flex flex-wrap items-baseline gap-6 sm:gap-8 text-xs">
+              <div className="space-y-0.5">
+                <div className="ork-label">Total Net HT</div>
+                <div className="text-base font-display font-bold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
                   {formatDH(netTotal)}
                 </div>
               </div>
-              <div>
-                <div className="text-slate-500 dark:text-slate-400">TVA (20%)</div>
-                <div className="text-base font-display font-semibold font-mono tabular-nums text-slate-600 dark:text-slate-300">
+              <div className="space-y-0.5">
+                <div className="ork-label">TVA (20%)</div>
+                <div className="text-base font-display font-semibold tabular-nums whitespace-nowrap text-slate-600 dark:text-slate-300">
                   {formatDH(tva)}
                 </div>
               </div>
-              <div>
-                <div className="text-[#5C3A21] dark:text-[#E0A978] font-medium">Total TTC</div>
-                <div className="text-xl font-display font-bold font-mono tabular-nums text-[#1E40AF] dark:text-[#93C5FD]">
+              <div className="space-y-0.5">
+                <div className="text-xs font-medium text-[#5C3A21] dark:text-[#E0A978]">Total TTC</div>
+                <div className="text-xl font-display font-bold tabular-nums whitespace-nowrap text-[#1E40AF] dark:text-[#93C5FD]">
                   {formatDH(grossTotal)}
                 </div>
               </div>
@@ -377,14 +389,12 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
         </div>
 
         {/* Right Human Decision & Export Sidebar (Matches PO #119 reference) */}
-        <div className="lg:col-span-4 xl:col-span-3 space-y-4">
-          <div className="rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-5 space-y-4">
-            <h3 className="font-display text-sm font-semibold text-[#132238] dark:text-white">
-              Décision du Responsable
-            </h3>
+        <div className="lg:col-span-4 xl:col-span-3 space-y-5">
+          <div className="ork-card p-5 space-y-4">
+            <CardHeader as="h3" title="Décision du Responsable" />
 
             {!canApprove && (
-              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-[#B45309] dark:text-amber-300 flex items-start gap-2">
+              <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-[#B45309] dark:text-amber-300 flex items-start gap-2 leading-relaxed">
                 <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>
                   Profil <strong>{currentUser.role}</strong> : vous pouvez ajuster et préparer ce bon,
@@ -407,11 +417,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                 value={managerNote}
                 onChange={(e) => setManagerNote(e.target.value)}
                 placeholder="Ex : Quantités ajustées selon prévision client Rabat..."
-                className="w-full px-3 py-2 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs text-[#132238] dark:text-white disabled:opacity-60"
+                className="ork-input w-full px-3 py-2 text-xs leading-relaxed"
               />
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               <button
                 type="button"
                 disabled={!canApprove || isLocked}
@@ -444,15 +454,13 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             </div>
           </div>
 
-          <div className="rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 p-5 space-y-3">
-            <h3 className="font-display text-sm font-semibold text-[#132238] dark:text-white">
-              Exports & Pièces Jointes
-            </h3>
-            <div className="grid grid-cols-2 gap-2">
+          <div className="ork-card p-5 space-y-4">
+            <CardHeader as="h3" title="Exports & Pièces Jointes" />
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#1E40AF] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#1E40AF] hover:bg-slate-50 dark:hover:bg-[#19263C] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Printer className="w-3.5 h-3.5" />
                 <span>PDF</span>
@@ -460,20 +468,20 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#8B5A2B] flex items-center justify-center gap-1.5 cursor-pointer"
+                className="py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-[#8B5A2B] hover:bg-slate-50 dark:hover:bg-[#19263C] transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>CSV</span>
               </button>
             </div>
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
-              <div className="flex items-center gap-1.5">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#1E40AF]" />
-                <span>stocks_ventes_atlas_S50.xlsx</span>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800 ork-meta space-y-1.5">
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#1E40AF] dark:text-[#60A5FA] shrink-0" />
+                <span>produits.xlsx</span>
               </div>
-              <div className="flex items-center gap-1.5">
-                <FileSpreadsheet className="w-3.5 h-3.5 text-[#8B5A2B]" />
-                <span>devis_souss_negoce_041.pdf</span>
+              <div className="flex items-center gap-2">
+                <FileSpreadsheet className="w-3.5 h-3.5 text-[#8B5A2B] dark:text-[#E0A978] shrink-0" />
+                <span>fournisseurs.xlsx</span>
               </div>
             </div>
           </div>

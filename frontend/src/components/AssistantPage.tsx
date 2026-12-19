@@ -24,6 +24,7 @@ import {
   WorkflowItem,
 } from '../types';
 import { formatDH } from '../utils/orchestrator';
+import { Pill, StatusPill } from './ui';
 
 interface AssistantPageProps {
   currentUser: UserAccount;
@@ -72,9 +73,9 @@ interface AssistantApiResponse {
 }
 
 const SUGGESTED_PROMPTS = [
-  'Prépare-moi le plan d’achat de la semaine prochaine. Vérifie les stocks, les commandes en cours et compare les fournisseurs.',
-  'Quels produits risquent une rupture sous 4 jours et quelles quantités recommandes-tu ?',
-  'Compare les fournisseurs pour l’Huile de Table Cristal 5L et le Détergent Pro 5L selon nos règles métier.',
+  'Prépare le plan d’achat de la semaine prochaine.',
+  'Prépare le plan d’achat de la semaine prochaine, budget max 50000 DH.',
+  'Wjjed lia commande dyal had simana, ghir les produits li ghadi ysaliw.',
 ];
 
 export const AssistantPage: React.FC<AssistantPageProps> = ({
@@ -223,7 +224,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
         const newWorkflow: WorkflowItem = {
           id: createdWfId,
-          title: data.workflowTitle || 'Orchestration AI Assistant',
+          title: data.workflowTitle || 'Orchestration Assistant IA',
           objective: trimmed,
           requestedBy: currentUser.name,
           createdAt: `Aujourd'hui · ${nowTime}`,
@@ -274,7 +275,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           createdBy: `OrkestrIA · Demandé par ${currentUser.name}`,
           status: 'En attente',
           workflowId: createdWfId,
-          notes: `Généré depuis l'AI Assistant suite à : "${trimmed}"`,
+          notes: `Généré depuis l'Assistant IA suite à : "${trimmed}"`,
           humanModified: false,
           lines: validLines,
         };
@@ -337,32 +338,28 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   const latestWorkflow = workflows[0];
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[calc(100vh-8.5rem)]">
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:h-[calc(100vh-7rem)] 2xl:h-[calc(100vh-8rem)] lg:min-h-[540px] items-stretch">
       {/* Left / Center: Conversational Orchestrator */}
-      <div className="lg:col-span-7 xl:col-span-8 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
+      <div className="lg:col-span-7 xl:col-span-8 ork-card flex flex-col h-full min-h-0 overflow-hidden">
         {/* Top Context Banner */}
-        <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#FAF6F2] dark:bg-[#172338]">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#132238] text-[#E0A978] flex items-center justify-center">
+        <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-[#FAF6F2] dark:bg-[#172338]">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-[#132238] text-[#E0A978] flex items-center justify-center shrink-0">
               <Bot className="w-4 h-4" />
             </div>
-            <div>
-              <div className="text-xs font-semibold text-[#132238] dark:text-white">
-                Orchestrateur Opérationnel OrkestrIA
-              </div>
-              <div className="text-[11px] text-slate-600 dark:text-slate-400">
+            <div className="min-w-0">
+              <h2 className="ork-card-title truncate">Orchestrateur Opérationnel OrkestrIA</h2>
+              <p className="ork-meta truncate">
                 Connecté à {products.length} produits · {suppliers.length} fournisseurs ·{' '}
                 {businessMemory.filter((r) => r.active).length} règles métier actives
-              </div>
+              </p>
             </div>
           </div>
-          <span className="text-[11px] font-medium text-[#5C3A21] dark:text-[#E0A978]">
-            Validation humaine requise avant envoi
-          </span>
+          <Pill tone="bronze">Validation humaine requise avant envoi</Pill>
         </div>
 
         {/* Messages Feed */}
-        <div className="flex-1 p-5 space-y-4 overflow-y-auto max-h-[540px]">
+        <div className="flex-1 min-h-[280px] lg:min-h-0 p-5 space-y-4 overflow-y-auto max-h-[520px] lg:max-h-none">
           {messages.map((msg) => {
             const isUser = msg.sender === 'user';
             return (
@@ -377,9 +374,9 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 )}
 
                 <div
-                  className={`max-w-[85%] rounded-xl px-4 py-3 text-sm space-y-2.5 ${
+                  className={`max-w-[85%] rounded-xl px-4 py-3.5 text-sm space-y-3 ${
                     isUser
-                      ? 'bg-[#132238] text-white'
+                      ? 'bg-[#132238] dark:bg-[#1E3A8A] text-white'
                       : msg.isError
                       ? 'bg-red-50 dark:bg-red-950/40 text-[#B91C1C] dark:text-red-300 border border-red-200 dark:border-red-900'
                       : 'bg-[#F6F7F9] dark:bg-[#19263C] text-[#132238] dark:text-slate-100 border border-slate-200 dark:border-slate-700'
@@ -388,13 +385,13 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   <div className="whitespace-pre-line leading-relaxed text-[13.5px]">{msg.text}</div>
 
                   {msg.anomalies && msg.anomalies.length > 0 && (
-                    <div className="rounded-lg bg-[#FAF6F2] dark:bg-[#231B16] border border-[#E5D3C0] dark:border-[#6B4226] p-2.5 space-y-1">
+                    <div className="rounded-lg bg-[#FAF6F2] dark:bg-[#231B16] border border-[#E5D3C0] dark:border-[#6B4226] p-3 space-y-1.5">
                       <div className="text-[11px] font-semibold text-[#78492A] dark:text-[#E0A978] flex items-center gap-1.5">
-                        <AlertTriangle className="w-3.5 h-3.5" />
+                        <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
                         <span>Points d'attention détectés</span>
                       </div>
                       {msg.anomalies.map((a, idx) => (
-                        <div key={idx} className="text-xs text-slate-700 dark:text-slate-300">
+                        <div key={idx} className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                           · {a}
                         </div>
                       ))}
@@ -402,12 +399,12 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   )}
 
                   {(msg.workflowId || msg.poId) && (
-                    <div className="pt-1.5 flex flex-wrap items-center gap-2 border-t border-slate-200/70 dark:border-slate-700">
+                    <div className="pt-2.5 flex flex-wrap items-center gap-2 border-t border-slate-200/80 dark:border-slate-700">
                       {msg.workflowId && (
                         <button
                           type="button"
                           onClick={() => onSelectWorkflowAndNavigate(msg.workflowId!)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-medium transition-colors cursor-pointer"
                         >
                           <GitBranch className="w-3.5 h-3.5" />
                           <span>Voir Workflow ({msg.workflowId})</span>
@@ -417,7 +414,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                         <button
                           type="button"
                           onClick={() => onSelectPoAndNavigate(msg.poId!)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#5C3A21] hover:bg-[#4A2E1A] text-white text-xs font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5C3A21] hover:bg-[#4A2E1A] text-white text-xs font-medium transition-colors cursor-pointer"
                         >
                           <ClipboardCheck className="w-3.5 h-3.5" />
                           <span>Valider le Bon de Commande</span>
@@ -428,7 +425,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   )}
 
                   <div
-                    className={`text-[10px] font-mono ${
+                    className={`text-[10px] font-mono tabular-nums ${
                       isUser ? 'text-slate-300 text-right' : 'text-slate-400'
                     }`}
                   >
@@ -462,7 +459,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
         </div>
 
         {/* Prompt Suggestions + Input Bar */}
-        <div className="p-4 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-[#F9FAFB] dark:bg-[#101A2B]">
+        <div className="p-4 sm:px-5 border-t border-slate-200 dark:border-slate-800 space-y-3 bg-[#F9FAFB] dark:bg-[#101A2B]">
           <div className="flex flex-wrap gap-2">
             {SUGGESTED_PROMPTS.map((prompt, idx) => (
               <button
@@ -470,7 +467,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 type="button"
                 onClick={() => void sendMessage(prompt)}
                 disabled={loading}
-                className="text-left text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#172338] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1E40AF] transition-colors cursor-pointer disabled:opacity-50 truncate max-w-full"
+                className="text-left text-xs px-3 py-1.5 rounded-lg bg-white dark:bg-[#172338] border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1E40AF] hover:text-[#132238] dark:hover:text-white transition-colors cursor-pointer disabled:opacity-50 truncate max-w-full"
               >
                 {prompt}
               </button>
@@ -482,7 +479,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               e.preventDefault();
               void sendMessage(input);
             }}
-            className="flex items-center gap-2"
+            className="flex items-center gap-2.5"
           >
             <input
               type="text"
@@ -490,12 +487,12 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}
               placeholder="Exprimez un objectif métier (ex : Prépare les achats de la semaine prochaine)..."
-              className="flex-1 px-4 py-2.5 rounded-lg bg-white dark:bg-[#152033] border border-slate-200 dark:border-slate-700 text-sm text-[#132238] dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1E40AF]"
+              className="ork-input flex-1 px-4 py-2.5 bg-white dark:bg-[#152033] text-sm"
             />
             <button
               type="submit"
               disabled={loading || !input.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-sm font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
             >
               <span>Orchestrer</span>
               <Send className="w-4 h-4" />
@@ -505,15 +502,15 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
       </div>
 
       {/* Right Panel: Live Workflow Steps & Business Memory */}
-      <div className="lg:col-span-5 xl:col-span-4 rounded-xl bg-white dark:bg-[#131F33] border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden">
-        <div className="p-2 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1 bg-[#F6F7F9] dark:bg-[#101A2B]">
+      <div className="lg:col-span-5 xl:col-span-4 ork-card flex flex-col h-full min-h-0 overflow-hidden">
+        <div className="p-2 border-b border-slate-200 dark:border-slate-800 grid grid-cols-2 gap-1.5 bg-[#F6F7F9] dark:bg-[#101A2B]">
           <button
             type="button"
             onClick={() => setRightTab('orchestration')}
-            className={`py-2 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+            className={`py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer ${
               rightTab === 'orchestration'
-                ? 'bg-white dark:bg-[#1E40AF] text-[#132238] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'bg-white dark:bg-[#1E40AF] text-[#132238] dark:text-white font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 font-medium hover:text-[#132238] dark:hover:text-white'
             }`}
           >
             Étapes Orchestration
@@ -521,78 +518,82 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           <button
             type="button"
             onClick={() => setRightTab('memory')}
-            className={`py-2 px-3 rounded-lg text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
+            className={`py-2 px-3 rounded-lg text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 ${
               rightTab === 'memory'
-                ? 'bg-white dark:bg-[#5C3A21] text-[#132238] dark:text-white shadow-xs'
-                : 'text-slate-600 dark:text-slate-400'
+                ? 'bg-white dark:bg-[#5C3A21] text-[#132238] dark:text-white font-semibold shadow-xs'
+                : 'text-slate-600 dark:text-slate-400 font-medium hover:text-[#132238] dark:hover:text-white'
             }`}
           >
-            <BookOpen className="w-3.5 h-3.5" />
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
             <span>Mémoire Métier ({businessMemory.filter((r) => r.active).length})</span>
           </button>
         </div>
 
         {rightTab === 'orchestration' ? (
-          <div className="p-5 space-y-4 overflow-y-auto flex-1">
+          <div className="p-5 space-y-5 overflow-y-auto flex-1 min-h-0">
             {latestWorkflow ? (
               <>
-                <div className="space-y-1">
-                  <div className="text-[11px] font-mono text-[#8B5A2B] dark:text-[#E0A978]">
-                    {latestWorkflow.id} · {latestWorkflow.status}
+                <div className="space-y-1.5 pb-4 border-b border-slate-100 dark:border-slate-800">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="ork-card-title">{latestWorkflow.title}</h3>
+                    <StatusPill status={latestWorkflow.status} />
                   </div>
-                  <h3 className="font-display text-sm font-semibold text-[#132238] dark:text-white">
-                    {latestWorkflow.title}
-                  </h3>
+                  <div className="ork-meta font-mono">{latestWorkflow.id}</div>
                 </div>
 
-                <div className="space-y-3">
-                  {latestWorkflow.steps.map((step) => (
-                    <div key={step.id} className="flex gap-3">
-                      <div className="flex flex-col items-center">
-                        <div
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono shrink-0 ${
-                            step.status === 'completed'
-                              ? 'bg-[#1E40AF] text-white'
-                              : step.status === 'active'
-                              ? 'bg-[#8B5A2B] text-white'
-                              : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                          }`}
-                        >
-                          {step.status === 'completed' ? (
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                          ) : (
-                            step.index
+                <div>
+                  {latestWorkflow.steps.map((step, idx) => {
+                    const isLast = idx === latestWorkflow.steps.length - 1;
+                    return (
+                      <div key={step.id} className="flex gap-3">
+                        <div className="flex flex-col items-center">
+                          <div
+                            className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono shrink-0 ${
+                              step.status === 'completed'
+                                ? 'bg-[#1E40AF] text-white'
+                                : step.status === 'active'
+                                ? 'bg-[#8B5A2B] text-white'
+                                : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {step.status === 'completed' ? (
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            ) : (
+                              step.index
+                            )}
+                          </div>
+                          {!isLast && (
+                            <div className="w-px flex-1 bg-slate-200 dark:bg-slate-700 my-1.5" />
                           )}
                         </div>
-                        <div className="w-px flex-1 bg-slate-200 dark:bg-slate-700 my-1" />
-                      </div>
-                      <div className="pb-3 min-w-0">
-                        <div className="text-xs font-semibold text-[#132238] dark:text-white">
-                          {step.title}
+                        <div className={`${isLast ? 'pb-0' : 'pb-4'} min-w-0 flex-1`}>
+                          <div className="text-[13px] font-semibold text-[#132238] dark:text-white leading-snug">
+                            {step.title}
+                          </div>
+                          <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
+                            {step.detail}
+                          </p>
+                          <div className="text-[10.5px] font-mono text-slate-400 mt-1">
+                            {step.source} · {step.timestamp}
+                          </div>
                         </div>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed mt-0.5">
-                          {step.detail}
-                        </p>
-                        <div className="text-[10px] font-mono text-slate-400 mt-1">
-                          {step.source} · {step.timestamp}
-                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
 
                 {latestWorkflow.linkedPoId && (
-                  <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                  <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 dark:text-slate-400">Bon préparé</span>
+                      <span className="ork-label">Bon préparé</span>
                       <span className="font-mono font-semibold text-[#132238] dark:text-white">
                         {purchaseOrders.find((p) => p.id === latestWorkflow.linkedPoId)?.reference ||
                           latestWorkflow.linkedPoId}
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-500 dark:text-slate-400">Montant estimé</span>
-                      <span className="font-mono font-semibold text-[#5C3A21] dark:text-[#E0A978]">
+                      <span className="ork-label">Montant estimé</span>
+                      <span className="font-display text-sm font-bold text-[#5C3A21] dark:text-[#E0A978] tabular-nums whitespace-nowrap">
                         {formatDH(
                           (
                             purchaseOrders.find((p) => p.id === latestWorkflow.linkedPoId)?.lines || []
@@ -603,7 +604,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectPoAndNavigate(latestWorkflow.linkedPoId!)}
-                      className="w-full py-2 px-3 rounded-lg bg-[#5C3A21] hover:bg-[#4A2E1A] text-white text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                      className="w-full mt-1 py-2.5 px-3 rounded-lg bg-[#5C3A21] hover:bg-[#4A2E1A] text-white text-xs font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
                     >
                       <span>Contrôler et approuver</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -617,8 +618,8 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
           </div>
         ) : (
           /* Business Memory Editable Panel (PDF Section 7.3) */
-          <div className="p-5 space-y-4 overflow-y-auto flex-1">
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="p-5 space-y-4 overflow-y-auto flex-1 min-h-0">
+            <p className="ork-card-sub mt-0">
               Règles d'entreprise consultables et modifiables injectées automatiquement dans chaque analyse
               OrkestrIA.
             </p>
@@ -627,21 +628,21 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               {businessMemory.map((rule) => (
                 <div
                   key={rule.id}
-                  className={`p-3 rounded-lg border transition-colors space-y-1.5 ${
+                  className={`p-3.5 rounded-lg border transition-colors space-y-2 ${
                     rule.active
                       ? 'bg-[#FAF6F2] dark:bg-[#192436] border-[#E5D5C3] dark:border-slate-700'
-                      : 'bg-slate-50 dark:bg-[#101827] border-slate-200 dark:border-slate-800 opacity-60'
+                      : 'bg-slate-50 dark:bg-[#101827] border-slate-200 dark:border-slate-800 opacity-65'
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[#132238] dark:text-white">
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[#132238] dark:text-white leading-snug">
                       {rule.title}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         type="button"
                         onClick={() => onToggleRule(rule.id)}
-                        className={`px-2 py-0.5 rounded text-[11px] font-medium cursor-pointer ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-medium transition-colors cursor-pointer ${
                           rule.active
                             ? 'bg-[#1E40AF] text-white'
                             : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
@@ -652,18 +653,19 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteRule(rule.id)}
-                        className="p-1 text-slate-400 hover:text-[#B91C1C] cursor-pointer"
+                        className="p-1 rounded text-slate-400 hover:text-[#B91C1C] transition-colors cursor-pointer"
                         aria-label="Supprimer la règle"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                     {rule.description}
                   </p>
-                  <div className="text-[11px] font-mono text-[#8B5A2B] dark:text-[#E0A978]">
-                    {rule.category} · {rule.valueLabel}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Pill tone="bronze">{rule.category}</Pill>
+                    <span className="ork-meta font-mono">{rule.valueLabel}</span>
                   </div>
                 </div>
               ))}
@@ -671,23 +673,21 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
 
             <form
               onSubmit={handleAddRule}
-              className="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
+              className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
             >
-              <div className="text-xs font-semibold text-[#132238] dark:text-white">
-                Ajouter une règle métier
-              </div>
+              <div className="ork-card-title text-sm">Ajouter une règle métier</div>
               <input
                 type="text"
                 value={newRuleTitle}
                 onChange={(e) => setNewRuleTitle(e.target.value)}
                 placeholder="Titre (ex : Priorité Maghreb Supply Hygiène)"
-                className="w-full px-3 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs"
+                className="ork-input w-full px-3 py-2 text-xs"
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={newRuleCategory}
                   onChange={(e) => setNewRuleCategory(e.target.value as BusinessRule['category'])}
-                  className="px-2.5 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs"
+                  className="ork-input px-2.5 py-2 text-xs"
                 >
                   <option value="Fournisseur">Fournisseur</option>
                   <option value="Budget">Budget</option>
@@ -699,7 +699,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                   value={newRuleValue}
                   onChange={(e) => setNewRuleValue(e.target.value)}
                   placeholder="Seuil (ex : 48h max)"
-                  className="px-2.5 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs"
+                  className="ork-input px-2.5 py-2 text-xs"
                 />
               </div>
               <textarea
@@ -707,11 +707,11 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 value={newRuleDesc}
                 onChange={(e) => setNewRuleDesc(e.target.value)}
                 placeholder="Instruction pour l'IA..."
-                className="w-full px-3 py-1.5 rounded-lg bg-[#F6F7F9] dark:bg-[#19263C] border border-slate-200 dark:border-slate-700 text-xs"
+                className="ork-input w-full px-3 py-2 text-xs"
               />
               <button
                 type="submit"
-                className="w-full py-2 rounded-lg bg-[#132238] hover:bg-[#1B3152] text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2.5 rounded-lg bg-[#132238] hover:bg-[#1B3152] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Enregistrer dans la Mémoire</span>

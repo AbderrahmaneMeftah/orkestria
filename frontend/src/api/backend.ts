@@ -6,6 +6,7 @@
  * (src/data/mockData.ts): the demo never stops.
  */
 import { DEMO_USERS } from '../data/mockData';
+import { guessCategory } from '../utils/orchestrator';
 import {
   HistoryEntry,
   ProductItem,
@@ -109,6 +110,17 @@ const SOURCES = ['Base PostgreSQL (produits & fournisseurs)', 'Orchestrateur IA 
 export const supplierIdFromName = (name: string): string =>
   'SUP-' + name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-');
 
+const CITIES = [
+  'Casablanca', 'Rabat', 'Fès', 'Fes', 'Marrakech', 'Tanger', 'Agadir', 'Meknès', 'Meknes', 'Oujda',
+  'Kénitra', 'Kenitra', 'Tétouan', 'Tetouan', 'Safi', 'El Jadida', 'Nador', 'Khouribga', 'Settat',
+  'Laayoune', 'Larache', 'Essaouira', 'Khemisset', 'Taza', 'Mohammedia',
+];
+
+/** The supplier names of the demo files contain the city ("Distri Atlas Casablanca"). */
+function cityFromName(name: string): string {
+  return CITIES.find((c) => name.includes(c)) || '—';
+}
+
 const poIdOf = (workflowId: number) => `PO-${workflowId}`;
 const wfIdOf = (workflowId: number) => `WF-${workflowId}`;
 const poRefOf = (workflowId: number) => `BC-2026-${String(workflowId).padStart(3, '0')}`;
@@ -149,7 +161,7 @@ function toProducts(products: ApiProduct[], offers: ApiSupplierOffer[]): Product
       id: p.sku,
       sku: p.sku,
       name: p.name,
-      category: 'Alimentaire',
+      category: guessCategory(p.name),
       unit: 'Unité',
       currentStock: p.current_stock,
       reservedQty: 0,
@@ -173,10 +185,12 @@ function toSuppliers(offers: ApiSupplierOffer[]): Supplier[] {
     return {
       id,
       name,
-      city: '—',
+      city: cityFromName(name),
       category: 'Fournisseur',
-      onTimeRate: 95,
-      qualityScore: 4.5,
+      // Punctuality / quality / payment terms are not in the DB yet: we do not invent them.
+      onTimeRate: 0,
+      qualityScore: 0,
+      performanceMeasured: false,
       avgDeliveryDays: Math.round((rows.reduce((s, r) => s + r.delivery_days, 0) / rows.length) * 10) / 10,
       paymentTerms: '—',
       isPreferred: rows.some((r) => r.is_priority),
@@ -262,7 +276,7 @@ function toPurchaseOrder(wf: ApiWorkflow, orders: ApiOrder[]): PurchaseOrder {
     createdBy: 'OrkestrIA (Gemini + LangGraph)',
     status,
     workflowId: wfIdOf(wf.id),
-    notes: wf.objective,
+    notes: '', // the manager's note (sent as comment with the decision)
     humanModified: false,
     lines,
   };
@@ -322,6 +336,41 @@ export async function loadAll(currentUser: UserAccount): Promise<BackendData> {
     purchaseOrders: pos,
     history: toHistory(history, currentUser.role),
   };
+}
+
+// ---------- Import an Excel / CSV file into the database ----------
+async function upload(path: string, file: File): Promise<{ created: number; updated: number }> {
+  const form = new FormData();
+  form.append('file', file);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: 'POST',
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new BackendUnreachable(`Backend injoignable (${API_URL})`);
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = (data as { detail?: unknown }).detail;
+    throw new BackendError(typeof detail === 'string' ? detail : `Erreur ${res.status}`);
+  }
+  return data as { created: number; updated: number };
+}
+
+/** Products file (sku, name, current_stock, safety_stock, avg_weekly_sales) or
+ *  suppliers file (sku, name, unit_price, delivery_days, is_priority): we try products first. */
+export async function importFile(file: File): Promise<string> {
+  try {
+    const r = await upload('/import/products', file);
+    return `${r.created + r.updated} produits importés depuis ${file.name} (${r.created} nouveaux, ${r.updated} mis à jour).`;
+  } catch (err) {
+    if (!(err instanceof BackendError) || !err.message.includes('Colonnes manquantes')) throw err;
+  }
+  const r = await upload('/import/suppliers', file);
+  return `${r.created + r.updated} offres fournisseurs importées depuis ${file.name} (${r.created} nouvelles, ${r.updated} mises à jour).`;
 }
 
 // ---------- Chat with the AI orchestrator ----------

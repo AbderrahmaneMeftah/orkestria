@@ -19,6 +19,46 @@
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  /* Visible, on-palette keyboard focus for every control */
+  :focus-visible {
+    outline: 2px solid #1E40AF;
+    outline-offset: 2px;
+  }
+  .dark :focus-visible {
+    outline-color: #93C5FD;
+  }
+}
+
+/* Shared surface + type roles (one definition, used by every workspace page) */
+@layer components {
+  .ork-card {
+    @apply rounded-xl bg-white border border-slate-200 dark:bg-[#131F33] dark:border-slate-800;
+  }
+
+  /* Type scale: page title 18px (header) > card title 15px > body 13-14px > label 12px > meta 11px */
+  .ork-card-title {
+    font-family: var(--font-display);
+    @apply text-[15px] leading-snug font-semibold tracking-[-0.01em] text-[#132238] dark:text-white;
+  }
+  .ork-card-sub {
+    @apply mt-0.5 text-xs leading-5 text-slate-500 dark:text-slate-400;
+  }
+  .ork-label {
+    @apply text-xs font-medium text-slate-500 dark:text-slate-400;
+  }
+  .ork-meta {
+    @apply text-[11px] leading-4 text-slate-500 dark:text-slate-400;
+  }
+  .ork-pill {
+    @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium leading-4 whitespace-nowrap;
+  }
+  .ork-input {
+    @apply rounded-lg border border-slate-200 bg-[#F6F7F9] text-[#132238] placeholder:text-slate-400
+      transition-colors focus:outline-none focus:border-[#1E40AF] focus:ring-2 focus:ring-[#1E40AF]/25
+      disabled:opacity-60 disabled:cursor-not-allowed
+      dark:bg-[#19263C] dark:border-slate-700 dark:text-white dark:focus:border-[#60A5FA];
+  }
 }
 
 /* Custom subtle scrollbars */

@@ -92,9 +92,12 @@ def _steps(state: dict, nb_produits: int, nb_offres: int) -> list[dict]:
     budget = state["budget"]
     urgents = sum(1 for p in props if p["priorite"] == "urgent")
     cats = ", ".join(intent.get("categories") or []) or "toutes"
-    budget_txt = f"{budget['total']:.0f} DH"
+    def dh(x: float) -> str:  # 36 821 DH
+        return f"{x:,.0f}".replace(",", " ") + " DH"
+
+    budget_txt = dh(budget["total"])
     if budget["budget_max"] is not None:
-        budget_txt += f" / budget {budget['budget_max']:.0f} DH" + (" (dépassé)" if budget["depasse"] else " (respecté)")
+        budget_txt += f" / budget {dh(budget['budget_max'])}" + (" (dépassé)" if budget["depasse"] else " (respecté)")
 
     def step(name, detail, status="termine"):
         return {"name": name, "status": status, "detail": detail}
@@ -157,7 +160,7 @@ def _run_ai(db: Session, user: User, message: str) -> tuple[Workflow, list[Order
     budget = state["budget"]
     if budget["depasse"]:
         a_reporter = [p["produit"] for p in state["propositions"] if p["produit_id"] in budget["a_reporter"]]
-        anomalies.append(f"Budget dépassé de {budget['depassement']:.0f} DH: on peut reporter "
+        anomalies.append(f"Budget dépassé de {budget['depassement']:,.0f} DH: on peut reporter ".replace(",", " ")
                          + ", ".join(a_reporter))
     for p in state["propositions"]:
         if p["raison_choix"] == "plus_rapide_rupture_inevitable":
@@ -210,7 +213,7 @@ def finalize_workflow(db: Session, workflow: Workflow) -> None:
             "name": "Validation humaine",
             "status": "termine",
             "detail": (f"Accepté {s['pct_accepte']}% · modifié {s['pct_modifie']}% · rejeté {s['pct_rejete']}% "
-                       f"({s['montant_propose']:.0f} DH proposé -> {s['montant_final']:.0f} DH validé)"),
+                       f"({s['montant_propose']:,.0f} DH proposé -> {s['montant_final']:,.0f} DH validé)".replace(",", " ")),
         })
         workflow.steps = steps  # new list so SQLAlchemy saves the JSON column
     except Exception:

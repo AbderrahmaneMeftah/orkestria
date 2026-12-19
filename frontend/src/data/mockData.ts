@@ -317,8 +317,8 @@ export const INITIAL_BUSINESS_MEMORY: BusinessRule[] = [
     title: 'Plafond budgétaire autonome',
     category: 'Budget',
     description:
-      'Tout bon de commande dépassant 20 000 DH nécessite une vérification explicite et une justification du gérant avant validation.',
-    valueLabel: '20 000 DH max',
+      'Tout bon de commande dépassant 50 000 DH nécessite une vérification explicite et une justification du gérant avant validation.',
+    valueLabel: '50 000 DH max',
     active: true,
   },
   {
@@ -366,7 +366,7 @@ export const INITIAL_WORKFLOWS: WorkflowItem[] = [
     ],
     anomalies: [
       'Détergent Pro Multi-Surface 5L : rupture critique estimée sous 1,5 jour (disponible : 10).',
-      'Total du bon de commande préparé (26 086 DH) supérieur au plafond standard de 20 000 DH.',
+      'Total du bon de commande préparé : 26 086 DH (sous le plafond de 50 000 DH).',
     ],
     recommendationSummary:
       "Privilégier Souss Négoce Distribution, Maghreb Supply et Atlas Matériaux (livraison en 2j) plutôt que Casablanca Grossiste Pro (5j) pour sécuriser la continuité des ventes.",
@@ -581,7 +581,7 @@ export const INITIAL_PURCHASE_ORDERS: PurchaseOrder[] = [
     status: 'En attente',
     workflowId: 'WF-2026-104',
     notes:
-      'Priorité absolue sur le Détergent Pro 5L (1,5j de stock restant) et l’Huile Cristal 5L (3,1j). Dépassement du seuil de 20 000 DH dû au réassort simultané du ciment CPJ45.',
+      'Priorité absolue sur le Détergent Pro 5L (1,5j de stock restant) et l’Huile Cristal 5L (3,1j).',
     humanModified: false,
     lines: [
       {

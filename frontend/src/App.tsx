@@ -79,6 +79,19 @@ export default function App() {
     setWorkflows(data.workflows);
     setPurchaseOrders(data.purchaseOrders);
     setHistory(data.history);
+    // Real sources of the backend demo (the mock list also showed a PDF and Sage, which are not built).
+    setDataSources([
+      {
+        id: 'SRC-DB-1', name: 'produits.xlsx', type: 'Excel', lastSync: 'Importé en base',
+        daysSinceSync: 0, recordCount: data.products.length, accessLevel: 'Lecture seule', status: 'Synchronisé',
+      },
+      {
+        id: 'SRC-DB-2', name: 'fournisseurs.xlsx', type: 'Excel', lastSync: 'Importé en base',
+        daysSinceSync: 0,
+        recordCount: data.suppliers.reduce((n, s) => n + s.quotes.length, 0),
+        accessLevel: 'Lecture seule', status: 'Synchronisé',
+      },
+    ]);
     return data;
   };
 
@@ -98,7 +111,7 @@ export default function App() {
           text:
             `Bonjour ${user.name} ! Je suis connecté à vos données (${data.products.length} produits, ` +
             `${data.suppliers.length} fournisseurs). Écrivez votre objectif en français, en darija ou en arabe, ` +
-            'par exemple : « Prépare le plan d’achat de la semaine prochaine, budget max 20000 DH ».',
+            'par exemple : « Prépare le plan d’achat de la semaine prochaine, budget max 50000 DH ».',
           timestamp: new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -136,6 +149,25 @@ export default function App() {
     setSelectedWorkflowId(result.workflowId);
     if (result.poId) setSelectedPoId(result.poId);
     return result;
+  };
+
+  const handleImportFileToBackend = async (file: File) => {
+    const message = await backend.importFile(file);
+    if (currentUser) await refreshFromBackend(currentUser);
+    setDataSources((prev) => [
+      {
+        id: `SRC-${Date.now()}`,
+        name: file.name,
+        type: file.name.toLowerCase().endsWith('.csv') ? 'CSV' : 'Excel',
+        lastSync: 'À l’instant',
+        daysSinceSync: 0,
+        recordCount: 0,
+        accessLevel: 'Création brouillons',
+        status: 'Synchronisé',
+      },
+      ...prev,
+    ]);
+    return message;
   };
 
   const handleImportProducts = (newProducts: ProductItem[], fileName: string) => {
@@ -398,6 +430,7 @@ export default function App() {
           purchaseOrders={purchaseOrders}
           searchQuery={searchQuery}
           onImportProducts={handleImportProducts}
+          onImportFileToBackend={backendMode ? handleImportFileToBackend : undefined}
           onSyncSource={handleSyncSource}
           onNavigate={setActivePage}
           onOpenPo={(poId) => {
