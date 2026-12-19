@@ -159,7 +159,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                       isActive ? 'text-[#E0A978]' : 'text-[#B91C1C] dark:text-red-400'
                     }`}
                   >
-                    {prod.daysUntilStockout.toFixed(1)}j
+                    {prod.daysUntilStockout.toFixed(1).replace('.', ',')} j
                   </span>
                 )}
               </button>
@@ -184,12 +184,12 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
             {recommended && (
               <p className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                 Recommandation OrkestrIA : <strong>{recommended.supplier.name}</strong> à{' '}
-                <strong className="font-mono">{recommended.unitPrice} DH/u</strong> (livraison en{' '}
+                <strong className="font-mono">{formatPriceDH(recommended.unitPrice)}/u</strong> (livraison en{' '}
                 <strong className="font-mono">{recommended.deliveryDays} jours</strong>) —{' '}
                 {getProductCoverageStatus(activeProduct) === 'critique'
-                  ? `couverture restante de ${activeProduct.daysUntilStockout.toFixed(
-                      1
-                    )}j, un délai supérieur à 3j provoquerait une rupture.`
+                  ? `couverture restante de ${activeProduct.daysUntilStockout
+                      .toFixed(1)
+                      .replace('.', ',')} j, un délai supérieur à 3j provoquerait une rupture.`
                   : 'meilleur équilibre fiabilité / coût total.'}
               </p>
             )}
@@ -317,7 +317,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                     <AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
                     <span>
                       Risque de rupture : délai ({quote.deliveryDays}j) supérieur à la couverture (
-                      {activeProduct.daysUntilStockout.toFixed(1)}j).
+                      {activeProduct.daysUntilStockout.toFixed(1).replace('.', ',')} j).
                     </span>
                   </div>
                 )}
@@ -390,7 +390,7 @@ export const SuppliersPage: React.FC<SuppliersPageProps> = ({
                   <td className="py-3 px-4 text-right font-mono tabular-nums">
                     {sup.performanceMeasured === false ? <span className="text-slate-400 italic font-sans">Non mesurée</span> : `${sup.qualityScore}/100`}
                   </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums">{sup.avgDeliveryDays} j</td>
+                  <td className="py-3 px-4 text-right font-mono tabular-nums">{String(sup.avgDeliveryDays).replace('.', ',')} j</td>
                   <td className="py-3 px-4 text-slate-600 dark:text-slate-300">
                     {sup.performanceMeasured === false ? <span className="text-slate-400 italic">À renseigner</span> : sup.paymentTerms}
                   </td>

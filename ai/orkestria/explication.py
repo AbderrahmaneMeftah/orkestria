@@ -23,6 +23,7 @@ Tu reçois un plan d'achat DÉJÀ CALCULÉ (JSON). Écris une explication courte
 (80 à 140 mots) pour le gérant.
 Règles:
 - Utilise UNIQUEMENT les chiffres du JSON. Ne calcule rien, n'invente rien.
+- Recopie les montants exactement comme dans le JSON (ex: "67 453 DH").
 - Cite d'abord les produits dont priorite = "urgent" (s'il n'y en a aucun,
   n'emploie pas le mot urgent), puis le choix des fournisseurs et pourquoi
   (le champ "pourquoi" explique la raison; reformule-la dans la langue demandée).
@@ -50,20 +51,35 @@ GROUPES_FR = {
 }
 
 
+def _prix(x: float) -> str:
+    """82,50 DH (unit price, French format)."""
+    return f"{x:,.2f}".replace(",", " ").replace(".", ",") + " DH"
+
+
 def _resume(intent: dict, propositions: list[dict], budget: dict) -> dict:
-    """Small JSON sent to Gemini (no need to send everything)."""
+    """Small JSON sent to Gemini (no need to send everything).
+    Amounts are sent already written in French ("67 453 DH"), so Gemini copies
+    them as they are and never writes 67453.0."""
+    budget_txt = {
+        "total": _dh(budget["total"]),
+        "budget_max": None if budget.get("budget_max") is None else _dh(budget["budget_max"]),
+        "depasse": budget.get("depasse", False),
+        "depassement": _dh(budget.get("depassement") or 0),
+    }
     return {
         "horizon_jours": intent.get("horizon_jours"),
         "propositions": [
             {k: p[k] for k in ("produit", "priorite", "couverture_jours", "qte", "unite",
-                               "fournisseur", "prix_unitaire", "delai_jours", "total")}
+                               "fournisseur", "delai_jours")}
+            | {"prix_unitaire": _prix(p["prix_unitaire"]), "total": _dh(p["total"])}
             | {"pourquoi": RAISONS_FR[p["raison_choix"]]}
             | {"autres_fournisseurs": [
-                {k: o[k] for k in ("fournisseur", "prix_unitaire", "delai_jours", "rupture_avant_livraison")}
+                {"fournisseur": o["fournisseur"], "prix_unitaire": _prix(o["prix_unitaire"]),
+                 "delai_jours": o["delai_jours"], "rupture_avant_livraison": o["rupture_avant_livraison"]}
                 for o in p["alternatives"] if o["fournisseur"] != p["fournisseur"]]}
             for p in propositions
         ],
-        "budget": budget,
+        "budget": budget_txt,
         "produits_a_reporter": [p["produit"] for p in propositions
                                 if p["produit_id"] in budget.get("a_reporter", [])],
     }

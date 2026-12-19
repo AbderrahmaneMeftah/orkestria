@@ -296,7 +296,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                           {prod.name}
                         </div>
                         <div className="text-[11px] text-slate-600 dark:text-slate-300 font-mono">
-                          Rupture {prod.daysUntilStockout.toFixed(1)}j · Stock {prod.currentStock} · Réservé {prod.reservedQty} · Dispo {computeAvailableStock(prod)} · En cours {prod.inTransitQty}
+                          Rupture {prod.daysUntilStockout.toFixed(1).replace('.', ',')} j · Stock {prod.currentStock} · Réservé {prod.reservedQty} · Dispo {computeAvailableStock(prod)} · En cours {prod.inTransitQty}
                         </div>
                       </div>
                     </div>
