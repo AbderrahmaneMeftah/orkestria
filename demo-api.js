@@ -50,10 +50,11 @@
     var m = low.match(/(\d+)\s*(jours|jour|iyam|يوم|days)/);
     if (m) horizon = Math.min(90, Math.max(1, parseInt(m[1], 10)));
     var budget = null;
-    m = low.match(/(?:budget|ميزانية)[^\d]{0,15}(\d[\d\s.,]*)/);
+    m = low.match(/(?:budget|ميزانية)[^\d]{0,15}(\d[\d\s.,]*)(k\b|mille|alf|ألف)?/) ||
+      low.match(/(\d[\d\s.,]*)(k\b|mille|alf|ألف)?\s*(?:dh|mad|dirham|درهم)/);
     if (m) {
       var n = parseFloat(m[1].replace(/[\s,]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(/\.+$/, ''));
-      if (isFinite(n) && n > 0) budget = n;
+      if (isFinite(n) && n > 0) budget = m[2] ? n * 1000 : n;
     }
     var langue = /[\u0600-\u06ff]/.test(text) ? 'ar'
       : DARIJA.some(function (h) { return low.indexOf(h) >= 0; }) ? 'darija' : 'fr';
