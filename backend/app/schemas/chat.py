@@ -18,6 +18,13 @@ class OrderOut(BaseModel):
     total_amount: float
     delivery_days: int
     status: str
+    # version 2: what the AI proposed (None for orders created before)
+    proposed_quantity: int | None = None
+    proposed_supplier: str | None = None
+    priority: str | None = None
+    rationale: str | None = None
+    learned: list[str] = []
+    postponable: bool = False
 
 
 class ChatResponse(BaseModel):

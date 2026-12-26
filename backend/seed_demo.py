@@ -12,9 +12,11 @@
   products:  sku, name, current_stock, safety_stock, avg_weekly_sales
   suppliers: sku, name, unit_price, delivery_days, is_priority
 Running it again updates the rows (same sku / same supplier name): change the Excel, re-run, refresh the page.
-With the default demo files, an empty database also gets 2 past purchase plans already
-decided by the manager (weeks 48 and 49), so the History page and the Human Advantage
-numbers are not empty during the demo.
+With the default demo files, an empty database also gets:
+- 3 past purchase plans already decided by the manager (weeks 50 to 52) and delivered, so the
+  History page and the learned suggestions are not empty (fake decisions, for the demo)
+- 8 weeks of sales per product (tools/data/demo/ventes.xlsx), for the trend.
+The suggestions are NOT active: the first plan keeps the numbers of the presentation.
 """
 
 import sys
@@ -24,15 +26,16 @@ from pathlib import Path
 from sqlalchemy import delete, select
 
 from app.database import Base, SessionLocal, engine
-from app.models import approval, order, product, supplier, user, workflow  # noqa: F401
+from app.models import approval, order, product, supplier, user, v2, workflow  # noqa: F401
 from app.models.approval import Approval
 from app.models.order import Order
 from app.models.product import Product
 from app.models.supplier import Supplier
 from app.models.user import User
+from app.models.v2 import BusinessRule, DataIssue, LearnedRule, OrderDetail, Reception, WeeklySale
 from app.models.workflow import Workflow
 from app.security import hash_password
-from app.services.import_service import import_products, import_suppliers, read_table
+from app.services.import_service import import_products, import_sales, import_suppliers, read_table
 
 HERE = Path(__file__).resolve().parent
 TOOLS_DATA = HERE.parent / "tools" / "data"
@@ -71,7 +74,8 @@ def main() -> None:
     db = SessionLocal()
     try:
         if reset:
-            for model in (Approval, Order, Workflow, Supplier, Product):
+            for model in (Approval, Order, Workflow, Supplier, Product, BusinessRule, DataIssue,
+                          LearnedRule, OrderDetail, Reception, WeeklySale):
                 db.execute(delete(model))
             db.commit()
             print("Base vidée (produits, fournisseurs, workflows, commandes, décisions).")
@@ -89,6 +93,10 @@ def main() -> None:
             print(f"Fournisseurs ({fournisseurs.name}) :", import_suppliers(db, read_table(f, fournisseurs.name)))
 
         if produits.parent == DEMO_DATA:
+            ventes = DEMO_DATA / "ventes.xlsx"
+            with open(ventes, "rb") as f:
+                r = import_sales(db, read_table(f, ventes.name))
+                print(f"Ventes par semaine ({ventes.name}) : {r['total']} lignes")
             seed_history(db)
     finally:
         db.close()
@@ -99,7 +107,7 @@ def main() -> None:
 # ---------- Past decisions for the demo (History page) ----------
 # (sku, supplier, proposed qty, decision, final qty, new supplier or None, comment)
 PAST_PLANS = [
-    ("Prépare le plan d'achat de la semaine 48", 21, [
+    ("Prépare le plan d'achat de la semaine 50", 21, [
         ("DA-001", "Distri Atlas Casablanca", 120, "approuve", 120, None, None),
         ("DA-009", "Sebou Négoce Kénitra", 160, "modifie", 200, None,
          "Grosse commande d'un client épicier à Rabat : +40 packs."),
@@ -107,20 +115,27 @@ PAST_PLANS = [
         ("DA-014", "Sebou Négoce Kénitra", 40, "refuse", 40, None,
          "Stock de riz suffisant : le client grossiste a annulé sa commande."),
     ]),
-    ("Prépare le plan d'achat de la semaine 49", 14, [
+    ("Prépare le plan d'achat de la semaine 51", 14, [
         ("DA-003", "Sebou Négoce Kénitra", 80, "approuve", 80, None, None),
-        ("DA-005", "Sebou Négoce Kénitra", 50, "modifie", 50, "Fès Agro Distribution",
+        ("DA-025", "Sebou Négoce Kénitra", 40, "modifie", 40, "Hygiène Plus Tanger",
          "Livraison en 2 jours nécessaire avant le week-end."),
         ("DA-017", "Sebou Négoce Kénitra", 30, "approuve", 30, None, None),
         ("DA-010", "Distri Atlas Casablanca", 250, "approuve", 250, None, None),
         ("DA-029", "Fès Agro Distribution", 30, "modifie", 20, None,
          "Ventes de biscuits en baisse cette semaine."),
     ]),
+    ("Prépare le plan d'achat de la semaine 52", 7, [
+        ("DA-025", "Sebou Négoce Kénitra", 45, "modifie", 45, "Hygiène Plus Tanger",
+         "Je préfère Hygiène Plus pour le papier : plus rapide, qualité régulière."),
+        ("DA-009", "Sebou Négoce Kénitra", 180, "modifie", 225, None,
+         "Le client de Rabat commande maintenant chaque semaine."),
+        ("DA-005", "Fès Agro Distribution", 45, "approuve", 45, None, None),
+    ]),
 ]
 
 
 def seed_history(db) -> None:
-    """Add 2 past purchase plans with the manager's decisions, only on an empty database."""
+    """Add 3 past purchase plans with the manager's decisions, only on an empty database."""
     if db.scalar(select(Workflow.id)):
         return
     manager = db.scalar(select(User).where(User.role == "manager"))
@@ -159,9 +174,14 @@ def seed_history(db) -> None:
             db.add(Approval(order_id=order.id, workflow_id=wf.id, validator_id=manager.id, decision=decision,
                             modifications=" | ".join(mods) or None, comment=comment,
                             decided_at=when + timedelta(hours=2, minutes=i)))
+            if decision != "refuse":  # delivered: past plans are not "in progress" any more
+                db.add(Reception(order_id=order.id, sku=sku, supplier_name=final_sup.name, ordered_qty=final_qty,
+                                 received_qty=final_qty, promised_days=final_sup.delivery_days,
+                                 actual_days=final_sup.delivery_days, received_by="Youssef Tazi",
+                                 received_at=when + timedelta(days=final_sup.delivery_days)))
             count += 1
     db.commit()
-    print(f"Historique démo : {count} décisions passées ajoutées (semaines 48 et 49).")
+    print(f"Historique démo : {count} décisions passées ajoutées (semaines 50 à 52).")
 
 
 if __name__ == "__main__":

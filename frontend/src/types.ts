@@ -6,6 +6,10 @@ export type PageId =
   | 'workflows'
   | 'suppliers'
   | 'validation'
+  | 'import'
+  | 'reception'
+  | 'simulator'
+  | 'memory'
   | 'history';
 
 export interface UserAccount {
@@ -78,6 +82,8 @@ export interface BusinessRule {
   description: string;
   valueLabel: string;
   active: boolean;
+  /** Built-in rule: it can be switched off but not deleted. */
+  locked?: boolean;
 }
 
 export type WorkflowStatus = 'À valider' | 'En cours' | 'Terminé' | 'Refusé';
@@ -119,6 +125,10 @@ export interface PurchaseOrderLine {
   unitPrice: number;
   deliveryDays: number;
   rationale: string;
+  /** Version 2 (backend): learned rules used, postponed first if over budget, urgent. */
+  learned?: string[];
+  postponable?: boolean;
+  urgent?: boolean;
 }
 
 export type PurchaseOrderStatus = 'En attente' | 'Révision demandée' | 'Approuvé' | 'Refusé';
@@ -145,7 +155,7 @@ export interface HistoryEntry {
   initialPrompt: string;
   aiProposalSummary: string;
   humanDecisionSummary: string;
-  outcome: 'Approuvée telle quelle' | 'Modifiée & Approuvée' | 'Refusée';
+  outcome: 'Approuvée telle quelle' | 'Modifiée & Approuvée' | 'Refusée' | 'Reportée';
   validatorName: string;
   validatorRole: UserRole;
   totalAmountDH: number;

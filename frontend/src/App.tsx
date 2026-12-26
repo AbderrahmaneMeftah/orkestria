@@ -27,8 +27,13 @@ import { WorkflowsPage } from './components/WorkflowsPage';
 import { SuppliersPage } from './components/SuppliersPage';
 import { ValidationPage } from './components/ValidationPage';
 import { HistoryPage } from './components/HistoryPage';
-import { computePoTotal } from './utils/orchestrator';
+import { ImportPage } from './components/ImportPage';
+import { ReceptionPage } from './components/ReceptionPage';
+import { SimulatorPage } from './components/SimulatorPage';
+import { MemoryPage } from './components/MemoryPage';
+import { BUDGET_CAP_DH, computePoTotal } from './utils/orchestrator';
 import * as backend from './api/backend';
+import * as v2 from './api/v2';
 
 const INITIAL_MESSAGES: ChatMessage[] = [
   {
@@ -41,6 +46,23 @@ const INITIAL_MESSAGES: ChatMessage[] = [
     poId: 'PO-041',
   },
 ];
+
+/** Backend rules shown with the same cards as the demo rules. MEM-01 = budget cap (ValidationPage). */
+function toBusinessRules(memory: v2.Memory): BusinessRule[] {
+  const CATEGORY: Record<string, BusinessRule['category']> = {
+    budget_max: 'Budget', tresorerie: 'Budget', delai_max: 'Délai', bonus_prioritaire: 'Fournisseur',
+    jours_securite: 'Stock', tendance: 'Stock', note: 'Fournisseur',
+  };
+  return memory.rules.map((r) => ({
+    id: r.kind === 'budget_max' ? 'MEM-01' : `RULE-${r.id}`,
+    title: r.title,
+    category: CATEGORY[r.kind] ?? 'Stock',
+    description: r.description,
+    valueLabel: r.kind === 'note' ? 'Note' : r.value === null ? '—' : r.value.toLocaleString('fr-FR'),
+    active: r.active,
+    locked: r.kind !== 'note',
+  }));
+}
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -59,6 +81,9 @@ export default function App() {
   const [history, setHistory] = useState<HistoryEntry[]>(INITIAL_HISTORY);
   const [messages, setMessages] = useState<ChatMessage[]>(INITIAL_MESSAGES);
 
+  const [memory, setMemory] = useState<v2.Memory | null>(null);
+  const [trends, setTrends] = useState<v2.Trend[]>([]);
+
   const [selectedWorkflowId, setSelectedWorkflowId] = useState<string>(INITIAL_WORKFLOWS[0].id);
   const [selectedPoId, setSelectedPoId] = useState<string>(INITIAL_PURCHASE_ORDERS[0].id);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
@@ -73,7 +98,10 @@ export default function App() {
   }, [isDark]);
 
   const refreshFromBackend = async (user: UserAccount) => {
-    const data = await backend.loadAll(user);
+    const [data, mem, tr] = await Promise.all([backend.loadAll(user), v2.getMemory(), v2.getTrends()]);
+    setMemory(mem);
+    setBusinessMemory(toBusinessRules(mem));
+    setTrends(tr);
     setProducts(data.products);
     setSuppliers(data.suppliers);
     setWorkflows(data.workflows);
@@ -141,7 +169,27 @@ export default function App() {
     setPurchaseOrders(INITIAL_PURCHASE_ORDERS);
     setHistory(INITIAL_HISTORY);
     setMessages(INITIAL_MESSAGES);
+    setBusinessMemory(INITIAL_BUSINESS_MEMORY);
+    setMemory(null);
+    setTrends([]);
   };
+
+  const reload = async () => {
+    if (currentUser) await refreshFromBackend(currentUser);
+  };
+
+  /** Change a backend rule from the Assistant panel, then reload the memory. */
+  const changeRule = (ruleId: string, action: (rule: v2.MemoryRule) => Promise<unknown>) => {
+    const rule = memory?.rules.find((r) => (r.kind === 'budget_max' ? 'MEM-01' : `RULE-${r.id}`) === ruleId);
+    if (!rule) return;
+    action(rule)
+      .then(reload)
+      .catch((err: unknown) => window.alert(err instanceof Error ? err.message : 'Règle non modifiée.'));
+  };
+
+  const budgetRule = memory?.rules.find((r) => r.kind === 'budget_max');
+  const supplierNames = suppliers.map((s) => s.name);
+  const canDecide = currentUser?.role !== 'Employé';
 
   const handleBackendChat = async (message: string) => {
     const result = await backend.chat(message);
@@ -419,6 +467,8 @@ export default function App() {
       products={products}
       workflows={workflows}
       purchaseOrders={purchaseOrders}
+      backendMode={backendMode}
+      pendingSuggestions={memory?.learned.filter((l) => l.statut === 'a_decider').length ?? 0}
     >
       {activePage === 'dashboard' && (
         <DashboardPage
@@ -429,6 +479,7 @@ export default function App() {
           workflows={workflows}
           purchaseOrders={purchaseOrders}
           searchQuery={searchQuery}
+          trends={backendMode ? trends : undefined}
           onImportProducts={handleImportProducts}
           onImportFileToBackend={backendMode ? handleImportFileToBackend : undefined}
           onSyncSource={handleSyncSource}
@@ -454,12 +505,14 @@ export default function App() {
           onConsumePendingPrompt={() => setPendingPrompt(null)}
           onAddMessage={(msg) => setMessages((prev) => [...prev, msg])}
           onToggleRule={(id) =>
+            backendMode ? changeRule(id, (r) => v2.patchRule(r.id, { active: !r.active })) :
             setBusinessMemory((prev) =>
               prev.map((r) => (r.id === id ? { ...r, active: !r.active } : r))
             )
           }
           onAddRule={(rule) => setBusinessMemory((prev) => [rule, ...prev])}
           onDeleteRule={(id) =>
+            backendMode ? changeRule(id, (r) => v2.deleteRule(r.id)) :
             setBusinessMemory((prev) => prev.filter((r) => r.id !== id))
           }
           onCreateOrchestration={handleCreateOrchestration}
@@ -510,10 +563,30 @@ export default function App() {
           selectedPoId={selectedPoId}
           suppliers={suppliers}
           businessMemory={businessMemory}
+          budgetCap={budgetRule?.value ?? BUDGET_CAP_DH}
+          backendMode={backendMode}
           onSelectPo={setSelectedPoId}
           onUpdatePoLine={handleUpdatePoLine}
           onDecidePo={handleDecidePo}
         />
+      )}
+
+      {backendMode && activePage === 'import' && (
+        <ImportPage
+          products={products}
+          suppliers={supplierNames}
+          canEdit={canDecide}
+          onImportExcel={handleImportFileToBackend}
+          onChanged={reload}
+        />
+      )}
+
+      {backendMode && activePage === 'reception' && <ReceptionPage onChanged={reload} />}
+
+      {backendMode && activePage === 'simulator' && <SimulatorPage suppliers={supplierNames} />}
+
+      {backendMode && activePage === 'memory' && (
+        <MemoryPage memory={memory} canEdit={canDecide} onChanged={reload} />
       )}
 
       {activePage === 'history' && (

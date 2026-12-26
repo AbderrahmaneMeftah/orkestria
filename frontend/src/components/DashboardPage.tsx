@@ -32,6 +32,8 @@ import {
   getCriticalProducts,
   getProductCoverageStatus,
 } from '../utils/orchestrator';
+import { Trend } from '../api/v2';
+import { SalesTrendCard } from './SalesTrendCard';
 import { CardHeader, Facts, Pill } from './ui';
 
 interface DashboardPageProps {
@@ -42,6 +44,8 @@ interface DashboardPageProps {
   workflows: WorkflowItem[];
   purchaseOrders: PurchaseOrder[];
   searchQuery: string;
+  /** Real weekly sales (backend). Without the backend the demo forecast chart is shown. */
+  trends?: Trend[];
   onImportProducts: (newProducts: ProductItem[], fileName: string) => void;
   /** Connected to the backend: the file is imported into the database. Returns a message. */
   onImportFileToBackend?: (file: File) => Promise<string>;
@@ -59,6 +63,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   workflows,
   purchaseOrders,
   searchQuery,
+  trends,
   onImportProducts,
   onImportFileToBackend,
   onSyncSource,
@@ -221,7 +226,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
               {formatDH(totalStockValue)}
             </span>
-            <Pill tone="success">+8,4%</Pill>
+            {!trends && <Pill tone="success">+8,4%</Pill>}
           </div>
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
             {products.length} références suivies
@@ -268,16 +273,20 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <div className="ork-card p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
-            <span className="ork-label">Économies & Temps Gagné (estimés)</span>
+            <span className="ork-label">{trends ? 'Décisions du gérant' : 'Économies & Temps Gagné (estimés)'}</span>
             <div className="w-8 h-8 rounded-lg bg-[#FAF6F2] dark:bg-[#5C3A21]/40 text-[#78492A] dark:text-[#E0A978] flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-[26px] leading-none font-display font-bold text-[#132238] dark:text-white tabular-nums whitespace-nowrap">
-              {formatDH(totalSavingsDH)}
+              {trends ? history.length : formatDH(totalSavingsDH)}
             </span>
-            <Pill tone="bronze">~{totalHoursSaved}h gagnées</Pill>
+            <Pill tone="bronze">
+              {trends
+                ? `${history.length ? Math.round((100 * history.filter((h) => h.outcome === 'Approuvée telle quelle').length) / history.length) : 0}% acceptées`
+                : `~${totalHoursSaved}h gagnées`}
+            </Pill>
           </div>
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
             {history.length} décisions · {workflows.length} workflows
@@ -293,7 +302,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             title="État de Couverture des Stocks"
             aside={
               <span className="ork-meta whitespace-nowrap">
-                Semaine {CURRENT_WEEK_LABEL} · Déc. 2026
+                {trends ? `Au ${new Date().toLocaleDateString('fr-FR')}` : `Semaine ${CURRENT_WEEK_LABEL} · Déc. 2026`}
               </span>
             }
           />
@@ -385,6 +394,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
         </div>
 
         {/* Demand & Procurement Forecast SVG Line Chart */}
+        {trends ? <SalesTrendCard trends={trends} /> : (
         <div className="lg:col-span-5 ork-card p-5 flex flex-col justify-between gap-4">
           <CardHeader
             title="Prévision Achats & Demande (DH)"
@@ -506,6 +516,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
             )}
           </div>
         </div>
+        )}
 
         {/* Supplier Punctuality Breakdown */}
         <div className="lg:col-span-3 ork-card p-5 flex flex-col justify-between gap-4">

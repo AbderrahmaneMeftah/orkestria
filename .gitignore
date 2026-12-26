@@ -12,3 +12,6 @@ __pycache__/
 node_modules/
 dist/
 !.env.example
+
+# Local database (version 2 without PostgreSQL)
+*.db

@@ -13,6 +13,15 @@ Formulas (explainable to the jury):
 
 Supplier choice: the cheapest unit price among suppliers that deliver BEFORE
 the stock runs out. If they all deliver too late, the fastest one.
+
+Version 2: an optional `memoire` dict (business rules of the manager + corrections
+he accepted to reuse, see backend/app/services/memory.py) adjusts the same formulas:
+  delai_max           -> suppliers slower than this are used only if there is no other choice
+  bonus_prioritaire   -> a priority supplier is kept if it costs at most x % more
+  jours_securite      -> extra days of sales added to the safety stock
+  appliquer_tendance  -> ventes_jour * (1 + trend), the trend is limited to +/- 30 %
+  appris              -> learned rules: preferred supplier, quantity factor, real delay, often refused
+Without `memoire`, the results are exactly the ones of version 1.
 """
 
 import math
@@ -25,8 +34,23 @@ def _r(x: float) -> float:
     return round(x, 2)
 
 
-def quantite_a_commander(p: dict, horizon: int) -> int:
+TENDANCE_MAX = 0.30
+
+
+def ventes_par_jour(p: dict, memoire: dict | None = None) -> float:
     ventes_jour = p["ventes_30j"] / 30
+    if memoire and memoire.get("appliquer_tendance") and p.get("tendance_pct"):
+        ventes_jour *= 1 + max(-TENDANCE_MAX, min(TENDANCE_MAX, p["tendance_pct"] / 100))
+    return ventes_jour
+
+
+def _regles_apprises(memoire: dict | None, p: dict) -> list[dict]:
+    return [r for r in (memoire or {}).get("appris", []) if r.get("produit_id") in (None, p["produit_id"])]
+
+
+def quantite_a_commander(p: dict, horizon: int, memoire: dict | None = None) -> int:
+    ventes_jour = ventes_par_jour(p, memoire)
+    horizon += (memoire or {}).get("jours_securite") or 0
     besoin = ventes_jour * horizon + p["stock_securite"] - p["stock_actuel"] - p["commandes_en_cours"]
     return max(0, math.ceil(round(besoin, 6)))
 
@@ -36,36 +60,77 @@ def _offre(f: dict, qte: int, couverture) -> dict:
         "fournisseur": f["fournisseur"],
         "prix_unitaire": f["prix_unitaire"],
         "delai_jours": f["delai_jours"],
+        "prioritaire": bool(f.get("prioritaire")),
         "total": _r(qte * f["prix_unitaire"]),
         "rupture_avant_livraison": couverture is not None and couverture < f["delai_jours"],
     }
 
 
-def analyser_produit(p: dict, offres_produit: list[dict], horizon: int) -> dict | None:
+def _choix_standard(offres: list[dict], memoire: dict) -> tuple[dict, str]:
+    """offres is sorted by price. Same rule as version 1, plus delai_max and bonus_prioritaire."""
+    if len(offres) == 1:
+        return offres[0], "seul_fournisseur"
+    a_temps = [o for o in offres if not o["rupture_avant_livraison"]]
+    if not a_temps:
+        return min(offres, key=lambda o: (o["delai_jours"], o["prix_unitaire"])), "plus_rapide_rupture_inevitable"
+    raison_delai = False
+    if memoire.get("delai_max"):
+        rapides = [o for o in a_temps if o["delai_jours"] <= memoire["delai_max"]]
+        if rapides:
+            raison_delai = rapides[0] is not a_temps[0]
+            a_temps = rapides
+    choix = a_temps[0]
+    if memoire.get("bonus_prioritaire"):
+        plafond = choix["prix_unitaire"] * (1 + memoire["bonus_prioritaire"] / 100)
+        prio = next((o for o in a_temps if o["prioritaire"] and o["prix_unitaire"] <= plafond), None)
+        if prio and prio is not choix:
+            return prio, "fournisseur_prioritaire"
+    if raison_delai:
+        return choix, "delai_max_respecte"
+    return choix, "moins_cher" if choix is offres[0] else "plus_rapide_evite_rupture"
+
+
+def analyser_produit(p: dict, offres_produit: list[dict], horizon: int,
+                     memoire: dict | None = None) -> dict | None:
     """Return one purchase proposition for this product, or None if nothing to order."""
     if not offres_produit:
         return None
 
-    ventes_jour = p["ventes_30j"] / 30
+    memoire = memoire or {}
+    appris = _regles_apprises(memoire, p)
+    explications: list[str] = []  # the rules really used for this line, shown to the manager
+    delais = {r["fournisseur"]: r for r in appris if r["type"] == "delai"}
+    offres_produit = [{**f, "delai_jours": delais[f["fournisseur"]]["delai"]}
+                      if f["fournisseur"] in delais else f for f in offres_produit]
+
+    ventes_jour = ventes_par_jour(p, memoire)
     stock_dispo = p["stock_actuel"] + p["commandes_en_cours"]
     couverture = stock_dispo / ventes_jour if ventes_jour > 0 else None
 
-    qte = quantite_a_commander(p, horizon)
+    qte = quantite_a_commander(p, horizon, memoire)
     if qte == 0:
         return None
+    qte_base = qte
+    regle_qte = next((r for r in appris if r["type"] == "quantite"), None)
+    if regle_qte:
+        qte = max(1, math.ceil(round(qte * regle_qte["facteur"], 6)))
+        explications.append(regle_qte["texte"])
 
     offres = [_offre(f, qte, couverture) for f in offres_produit]
     offres.sort(key=lambda o: (o["prix_unitaire"], o["delai_jours"]))
 
-    a_temps = [o for o in offres if not o["rupture_avant_livraison"]]
-    if len(offres) == 1:
-        choix, raison = offres[0], "seul_fournisseur"
-    elif a_temps:
-        choix = a_temps[0]
-        raison = "moins_cher" if choix is offres[0] else "plus_rapide_evite_rupture"
-    else:
-        choix = min(offres, key=lambda o: (o["delai_jours"], o["prix_unitaire"]))
-        raison = "plus_rapide_rupture_inevitable"
+    choix, raison = _choix_standard(offres, memoire)
+    fournisseur_base = choix["fournisseur"]
+    regle_f = next((r for r in appris if r["type"] == "fournisseur"), None)
+    if regle_f:
+        prefere = next((o for o in offres if o["fournisseur"] == regle_f["fournisseur"]), None)
+        # A learned habit never creates a stockout that the normal rule avoids.
+        if prefere and prefere is not choix and (
+                not prefere["rupture_avant_livraison"] or choix["rupture_avant_livraison"]):
+            choix, raison = prefere, "prefere_par_le_gerant"
+            explications.append(regle_f["texte"])
+    if choix["fournisseur"] in delais:
+        explications.append(delais[choix["fournisseur"]]["texte"])
 
     if couverture is not None and couverture <= choix["delai_jours"] + 1:
         priorite = "urgent"
@@ -85,6 +150,10 @@ def analyser_produit(p: dict, offres_produit: list[dict], horizon: int) -> dict 
         "couverture_jours": None if couverture is None else round(couverture, 1),
         "priorite": priorite,
         "qte": qte,
+        "qte_base": qte_base,                  # before the learned quantity factor
+        "fournisseur_base": fournisseur_base,  # before the learned preference
+        "appris": explications,
+        "tendance_pct": p.get("tendance_pct"),
         "fournisseur": choix["fournisseur"],
         "prix_unitaire": choix["prix_unitaire"],
         "delai_jours": choix["delai_jours"],
@@ -94,13 +163,20 @@ def analyser_produit(p: dict, offres_produit: list[dict], horizon: int) -> dict 
     }
 
 
-def analyser_besoins(produits: list[dict], fournisseurs: list[dict], horizon: int) -> list[dict]:
-    """Propositions for all products, most urgent first."""
+def _souvent_refuse(prop: dict, memoire: dict | None) -> bool:
+    return any(r["type"] == "refus" and r.get("produit_id") == prop["produit_id"]
+               for r in (memoire or {}).get("appris", []))
+
+
+def analyser_besoins(produits: list[dict], fournisseurs: list[dict], horizon: int,
+                     memoire: dict | None = None) -> list[dict]:
+    """Propositions for all products, most urgent first.
+    A product the manager often refuses (learned rule) is proposed only when it is urgent."""
     propositions = []
     for p in produits:
         offres_produit = [f for f in fournisseurs if f["produit_id"] == p["produit_id"]]
-        prop = analyser_produit(p, offres_produit, horizon)
-        if prop:
+        prop = analyser_produit(p, offres_produit, horizon, memoire)
+        if prop and not (_souvent_refuse(prop, memoire) and prop["priorite"] != "urgent"):
             propositions.append(prop)
     propositions.sort(key=lambda x: (PRIORITE_ORDRE[x["priorite"]], x["couverture_jours"] or 1e9))
     return propositions
@@ -133,6 +209,20 @@ def controler_budget(propositions: list[dict], budget_max: float | None) -> dict
     resultat.update(depasse=True, depassement=_r(total - budget_max),
                     a_reporter=a_reporter, total_apres_report=reste)
     return resultat
+
+
+TVA = 0.20
+
+
+def controler_tresorerie(total_ht: float, tresorerie: dict | None) -> dict | None:
+    """Cash position after the plan. tresorerie = {"solde": DH typed by the manager,
+    "engage": approved orders (TTC) since he typed it}. None if he did not give it."""
+    if not tresorerie or tresorerie.get("solde") is None:
+        return None
+    disponible = _r(tresorerie["solde"] - tresorerie.get("engage", 0))
+    apres = _r(disponible - total_ht * (1 + TVA))
+    return {"solde": tresorerie["solde"], "engage": _r(tresorerie.get("engage", 0)),
+            "disponible": disponible, "apres_plan": apres, "insuffisante": apres < 0}
 
 
 def appliquer_decisions(propositions: list[dict], decisions: list[dict]) -> tuple[list[dict], list[dict]]:

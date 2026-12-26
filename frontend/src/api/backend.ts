@@ -30,7 +30,7 @@ let token: string | null = null;
 export class BackendUnreachable extends Error {}
 export class BackendError extends Error {}
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -57,6 +57,7 @@ interface ApiUser { id: number; email: string; full_name: string; role: string }
 interface ApiProduct {
   id: number; sku: string; name: string; current_stock: number;
   safety_stock: number; avg_weekly_sales: number; status: string;
+  in_transit?: number;
 }
 interface ApiSupplierOffer {
   id: number; name: string; product_id: number; product_sku: string; product_name: string;
@@ -71,6 +72,8 @@ interface ApiWorkflow {
 interface ApiOrder {
   id: number; workflow_id: number; product_sku: string; product_name: string; supplier_name: string;
   quantity: number; unit_price: number; total_amount: number; delivery_days: number; status: string;
+  proposed_quantity?: number | null; proposed_supplier?: string | null; priority?: string | null;
+  rationale?: string | null; learned?: string[]; postponable?: boolean;
 }
 interface ApiHistory {
   approval_id: number; decided_at: string; decision: string; validator_name: string;
@@ -157,6 +160,7 @@ function toProducts(products: ApiProduct[], offers: ApiSupplierOffer[]): Product
   return products.map((p) => {
     const prices = offers.filter((o) => o.product_sku === p.sku).map((o) => o.unit_price);
     const daily = p.avg_weekly_sales / 7;
+    const inTransit = p.in_transit ?? 0;
     return {
       id: p.sku,
       sku: p.sku,
@@ -166,10 +170,10 @@ function toProducts(products: ApiProduct[], offers: ApiSupplierOffer[]): Product
       currentStock: p.current_stock,
       reservedQty: 0,
       targetStock: Math.round(p.safety_stock + p.avg_weekly_sales), // 1 week of sales + safety stock
-      inTransitQty: 0,
+      inTransitQty: inTransit,
       weeklySales: p.avg_weekly_sales,
       unitCostEstimate: prices.length ? Math.min(...prices) : 0,
-      daysUntilStockout: daily > 0 ? Math.round((p.current_stock / daily) * 10) / 10 : 99,
+      daysUntilStockout: daily > 0 ? Math.round(((p.current_stock + inTransit) / daily) * 10) / 10 : 99,
       sourceFile: 'Base PostgreSQL',
     };
   });
@@ -213,7 +217,7 @@ function toWorkflow(wf: ApiWorkflow, hasOrders: boolean, requestedBy: string): W
     index: i + 1,
     title: s.name,
     detail: s.detail,
-    source: i === 0 || s.name === 'Explication' ? 'Gemini' : 'OrkestrIA',
+    source: s.detail.includes('Gemini') ? 'Gemini' : 'OrkestrIA',
     status: s.status === 'termine' ? 'completed' : s.status === 'en_attente' ? 'active' : 'pending',
     timestamp: s.status === 'en_attente' ? 'En attente' : formatDate(wf.updated_at),
   }));
@@ -245,18 +249,22 @@ function toPurchaseOrder(wf: ApiWorkflow, orders: ApiOrder[]): PurchaseOrder {
     orderIdByLine.set(`${poId}|${o.product_sku}`, o.id);
     orderSnapshot.set(o.id, o);
     const supId = supplierIdFromName(o.supplier_name);
+    const aiSupId = o.proposed_supplier ? supplierIdFromName(o.proposed_supplier) : supId;
     return {
       productId: o.product_sku,
       sku: o.product_sku,
       productName: o.product_name,
       unit: 'Unité',
-      aiRecommendedQty: o.quantity,
-      finalQty: o.quantity,
-      aiSupplierId: supId,
+      aiRecommendedQty: o.proposed_quantity ?? o.quantity,
+      finalQty: o.status === 'refuse' ? 0 : o.quantity,
+      aiSupplierId: aiSupId,
       selectedSupplierId: supId,
       unitPrice: o.unit_price,
       deliveryDays: o.delivery_days,
-      rationale: 'Proposé par l’orchestrateur IA (voir recommandation du workflow).',
+      rationale: o.rationale || 'Proposé par l’orchestrateur IA (voir recommandation du workflow).',
+      learned: o.learned ?? [],
+      postponable: o.postponable ?? false,
+      urgent: o.priority === 'urgent',
     };
   });
   const statuses = orders.map((o) => o.status);
@@ -297,7 +305,7 @@ function toHistory(rows: ApiHistory[], role: UserRole): HistoryEntry[] {
     initialPrompt: h.objective,
     aiProposalSummary: `${h.quantity} × ${h.product_name} chez ${h.supplier_name}`,
     humanDecisionSummary: h.modifications || h.comment || 'Validé sans modification.',
-    outcome: OUTCOME[h.decision] || 'Approuvée telle quelle',
+    outcome: h.decision === 'refuse' && h.comment?.startsWith('Reporté') ? 'Reportée' : OUTCOME[h.decision] || 'Approuvée telle quelle',
     validatorName: h.validator_name,
     validatorRole: role,
     totalAmountDH: h.total_amount,
@@ -339,9 +347,9 @@ export async function loadAll(currentUser: UserAccount): Promise<BackendData> {
 }
 
 // ---------- Import an Excel / CSV file into the database ----------
-async function upload(path: string, file: File): Promise<{ created: number; updated: number }> {
-  const form = new FormData();
-  form.append('file', file);
+interface ImportResult { created: number; updated: number; issues?: { message: string }[] }
+
+export async function uploadForm<T>(path: string, form: FormData): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -357,20 +365,35 @@ async function upload(path: string, file: File): Promise<{ created: number; upda
     const detail = (data as { detail?: unknown }).detail;
     throw new BackendError(typeof detail === 'string' ? detail : `Erreur ${res.status}`);
   }
-  return data as { created: number; updated: number };
+  return data as T;
 }
 
+function upload(path: string, file: File): Promise<ImportResult> {
+  const form = new FormData();
+  form.append('file', file);
+  return uploadForm<ImportResult>(path, form);
+}
+
+const issuesText = (r: ImportResult) =>
+  r.issues?.length ? `\n${r.issues.length} donnée(s) à vérifier (page Données).` : '';
+
 /** Products file (sku, name, current_stock, safety_stock, avg_weekly_sales) or
- *  suppliers file (sku, name, unit_price, delivery_days, is_priority): we try products first. */
+ *  suppliers file (sku, name, unit_price, delivery_days, is_priority) or weekly sales (sku, week, quantity). */
 export async function importFile(file: File): Promise<string> {
   try {
     const r = await upload('/import/products', file);
-    return `${r.created + r.updated} produits importés depuis ${file.name} (${r.created} nouveaux, ${r.updated} mis à jour).`;
+    return `${r.created + r.updated} produits importés depuis ${file.name} (${r.created} nouveaux, ${r.updated} mis à jour).${issuesText(r)}`;
+  } catch (err) {
+    if (!(err instanceof BackendError) || !err.message.includes('Colonnes manquantes')) throw err;
+  }
+  try {
+    const r = await upload('/import/sales', file);
+    return `${r.created + r.updated} lignes de ventes par semaine importées depuis ${file.name}.${issuesText(r)}`;
   } catch (err) {
     if (!(err instanceof BackendError) || !err.message.includes('Colonnes manquantes')) throw err;
   }
   const r = await upload('/import/suppliers', file);
-  return `${r.created + r.updated} offres fournisseurs importées depuis ${file.name} (${r.created} nouvelles, ${r.updated} mises à jour).`;
+  return `${r.created + r.updated} offres fournisseurs importées depuis ${file.name} (${r.created} nouvelles, ${r.updated} mises à jour).${issuesText(r)}`;
 }
 
 // ---------- Chat with the AI orchestrator ----------
@@ -409,6 +432,8 @@ export async function decidePurchaseOrder(
     let body: Record<string, unknown>;
     if (decision === 'Refusé' || line.finalQty <= 0) {
       body = { decision: 'refuse' };
+      // "Reporté" is read by the learning (memory.py): it is not a refusal of the product.
+      if (decision === 'Approuvé' && line.postponable) body.comment = 'Reporté (budget)';
     } else {
       const supplierChanged = line.selectedSupplierId !== supplierIdFromName(original.supplier_name);
       const qtyChanged = line.finalQty !== original.quantity;
@@ -422,7 +447,7 @@ export async function decidePurchaseOrder(
         body = { decision: 'approuve' };
       }
     }
-    if (note.trim()) body.comment = note.trim();
+    if (note.trim()) body.comment = body.comment ? `${body.comment} : ${note.trim()}` : note.trim();
     await call(`/orders/${orderId}/decision`, { method: 'POST', body: JSON.stringify(body) });
   }
 }

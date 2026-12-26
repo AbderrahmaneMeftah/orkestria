@@ -6,6 +6,10 @@ import {
   Scale,
   ClipboardCheck,
   History,
+  DatabaseZap,
+  Truck,
+  SlidersHorizontal,
+  GraduationCap,
   Search,
   Bell,
   Sun,
@@ -33,6 +37,9 @@ interface WorkspaceShellProps {
   products: ProductItem[];
   workflows: WorkflowItem[];
   purchaseOrders: PurchaseOrder[];
+  /** true when the FastAPI backend answers: the version 2 pages need it. */
+  backendMode: boolean;
+  pendingSuggestions: number;
   children: React.ReactNode;
 }
 
@@ -57,9 +64,25 @@ const PAGE_LABELS: Record<PageId, { title: string; subtitle: string }> = {
     title: 'Validation des Commandes',
     subtitle: 'Centre de contrôle humain avant exécution finale',
   },
+  import: {
+    title: 'Données',
+    subtitle: 'WhatsApp, photo, PDF, Excel : vous vérifiez avant d’enregistrer',
+  },
+  reception: {
+    title: 'Réception des livraisons',
+    subtitle: 'Le magasinier corrige ce qui est vraiment arrivé',
+  },
+  simulator: {
+    title: 'Simulateur de scénarios',
+    subtitle: 'Ventes, prix, retards : voir l’effet avant de décider',
+  },
+  memory: {
+    title: 'Mémoire & Apprentissage',
+    subtitle: 'Vos règles et ce que l’app apprend de vos décisions',
+  },
   history: {
     title: 'Historique & Journal d’Audit',
-    subtitle: 'Traçabilité complète des décisions et gains mesurés',
+    subtitle: 'Traçabilité complète des décisions humaines',
   },
 };
 
@@ -75,6 +98,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   products,
   workflows,
   purchaseOrders,
+  backendMode,
+  pendingSuggestions,
   children,
 }) => {
   const [alertsOpen, setAlertsOpen] = useState(false);
@@ -84,8 +109,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   const activeWfCount = workflows.filter((wf) => wf.status === 'À valider' || wf.status === 'En cours').length;
   const criticalProducts = getCriticalProducts(products);
 
-  const navItems: { id: PageId; label: string; icon: React.ReactNode; count?: number }[] = [
+  const allNavItems: { id: PageId; label: string; icon: React.ReactNode; count?: number; v2?: boolean }[] = [
     { id: 'dashboard', label: 'Tableau de bord', icon: <LayoutDashboard className="w-4 h-4" /> },
+    { id: 'import', label: 'Données', icon: <DatabaseZap className="w-4 h-4" />, v2: true },
     { id: 'assistant', label: 'Assistant IA', icon: <MessageSquareText className="w-4 h-4" /> },
     {
       id: 'workflows',
@@ -100,8 +126,18 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       icon: <ClipboardCheck className="w-4 h-4" />,
       count: pendingPoCount > 0 ? pendingPoCount : undefined,
     },
+    { id: 'reception', label: 'Réception', icon: <Truck className="w-4 h-4" />, v2: true },
+    { id: 'simulator', label: 'Simulateur', icon: <SlidersHorizontal className="w-4 h-4" />, v2: true },
+    {
+      id: 'memory',
+      label: 'Mémoire',
+      icon: <GraduationCap className="w-4 h-4" />,
+      count: pendingSuggestions > 0 ? pendingSuggestions : undefined,
+      v2: true,
+    },
     { id: 'history', label: 'Historique', icon: <History className="w-4 h-4" /> },
   ];
+  const navItems = allNavItems.filter((item) => backendMode || !item.v2);
 
   const handleNavClick = (page: PageId) => {
     onNavigate(page);
@@ -124,7 +160,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >
-        <div className="p-5 space-y-6">
+        <div className="p-5 space-y-6 overflow-y-auto">
           <div className="flex items-center justify-between">
             <LogoMark variant="light" size="md" />
             <button
@@ -145,7 +181,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => handleNavClick(item.id)}
-                  className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`w-full flex items-center justify-between px-3.5 py-2 rounded-lg text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
                     isActive
                       ? 'bg-[#1E40AF] text-white'
                       : 'text-slate-300 hover:bg-[#1B3152] hover:text-white'

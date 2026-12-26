@@ -29,7 +29,9 @@ from app.models.order import Order
 from app.models.product import Product
 from app.models.supplier import Supplier
 from app.models.user import User
+from app.models.v2 import OrderDetail
 from app.models.workflow import Workflow
+from app.services.memory import donnees_ia, memoire_pour_ia, problemes_ouverts
 from app.services.mock_orchestrator import run_mock_orchestrator
 
 log = logging.getLogger("orkestria.ai")
@@ -57,36 +59,32 @@ def _config(thread_id: str) -> dict:
     return {"configurable": {"thread_id": thread_id}}
 
 
-# ---------- DB -> format of the AI module ----------
-def _donnees(db: Session) -> tuple[list[dict], list[dict], dict, dict]:
-    products = db.scalars(select(Product).order_by(Product.sku)).all()
-    suppliers = db.scalars(select(Supplier)).all()
-    by_id = {p.id: p for p in products}
+SOURCES = {"gemini": "Gemini", "fallback": "des règles simples, sans IA"}
 
-    produits = [{
-        "produit_id": p.sku,
-        "produit": p.name,
-        "categorie": "",           # no category in the DB: the AI matches on the name
-        "unite": "unité",
-        "stock_actuel": p.current_stock,
-        "commandes_en_cours": 0,   # not tracked in the DB yet
-        "ventes_30j": p.avg_weekly_sales * 30 / 7,
-        "stock_securite": p.safety_stock,
-    } for p in products]
-
-    fournisseurs = [{
-        "produit_id": by_id[s.product_id].sku,
-        "fournisseur": s.name,
-        "prix_unitaire": s.unit_price,
-        "delai_jours": s.delivery_days,
-    } for s in suppliers if s.product_id in by_id]
-
-    products_by_sku = {p.sku: p for p in products}
-    suppliers_by_key = {(by_id[s.product_id].sku, s.name): s for s in suppliers if s.product_id in by_id}
-    return produits, fournisseurs, products_by_sku, suppliers_by_key
+RAISONS = {
+    "moins_cher": "le moins cher et livré avant la rupture",
+    "plus_rapide_evite_rupture": "le moins cher livrerait après la rupture",
+    "seul_fournisseur": "seul fournisseur en base",
+    "plus_rapide_rupture_inevitable": "le plus rapide, mais rupture probable avant livraison",
+    "prefere_par_le_gerant": "votre choix habituel",
+    "fournisseur_prioritaire": "fournisseur prioritaire, prix proche du moins cher",
+    "delai_max_respecte": "respecte votre délai maximal",
+}
 
 
-def _steps(state: dict, nb_produits: int, nb_offres: int) -> list[dict]:
+def _nb(x: float) -> str:
+    return f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _justification(p: dict) -> str:
+    """One sentence per line, written by Python from the numbers of calculs.py."""
+    couverture = "" if p["couverture_jours"] is None else f", soit {_nb(p['couverture_jours'])} j de stock"
+    en_cours = f" + {p['commandes_en_cours']} en cours" if p["commandes_en_cours"] else ""
+    return (f"Stock {p['stock_actuel']}{en_cours}, {_nb(p['ventes_jour'])} ventes/jour{couverture}. "
+            f"{p['fournisseur']} ({p['delai_jours']} j) : {RAISONS[p['raison_choix']]}.")
+
+
+def _steps(state: dict, nb_produits: int, nb_offres: int, memoire: dict) -> list[dict]:
     intent = state["intent"]
     props = state["propositions"]
     budget = state["budget"]
@@ -99,18 +97,29 @@ def _steps(state: dict, nb_produits: int, nb_offres: int) -> list[dict]:
     if budget["budget_max"] is not None:
         budget_txt += f" / budget {dh(budget['budget_max'])}" + (" (dépassé)" if budget["depasse"] else " (respecté)")
 
+    treso = budget.get("tresorerie")
+    if treso:
+        budget_txt += (f" · trésorerie après plan TTC : {dh(treso['apres_plan'])}"
+                       + (" (insuffisante)" if treso["insuffisante"] else ""))
+    nb_appris = len(memoire.get("appris") or [])
+    regles = [k for k in ("budget_max", "delai_max", "bonus_prioritaire", "jours_securite",
+                          "appliquer_tendance") if memoire.get(k)]
+    corriges = sum(1 for p in props if p.get("appris"))
+
     def step(name, detail, status="termine"):
         return {"name": name, "status": status, "detail": detail}
 
     return [
         step("Compréhension de la demande",
              f"{intent['intent']}, {intent['horizon_jours']} jours, catégories: {cats}, "
-             f"langue: {intent['langue']} ({state['source_intent']})"),
-        step("Collecte des données", f"{nb_produits} produits et {nb_offres} offres fournisseurs lus en base"),
-        step("Analyse des besoins", f"{len(props)} produit(s) à commander dont {urgents} urgent(s)"),
+             f"langue: {intent['langue']} ({SOURCES[state['source_intent']]})"),
+        step("Collecte des données", f"{nb_produits} produits et {nb_offres} offres fournisseurs lus en base, "
+                                    f"{len(regles)} règle(s) métier et {nb_appris} règle(s) apprise(s)"),
+        step("Analyse des besoins", f"{len(props)} produit(s) à commander dont {urgents} urgent(s)"
+                                   + (f", {corriges} ligne(s) adaptée(s) à vos habitudes" if corriges else "")),
         step("Comparaison fournisseurs", "Prix le plus bas parmi les fournisseurs qui livrent avant la rupture"),
         step("Contrôle du budget", budget_txt),
-        step("Explication", f"Rédigée par {state['source_explication']}"),
+        step("Explication", f"Rédigée par {SOURCES[state['source_explication']]}"),
         step("Validation humaine", "En attente de la décision du gérant", "en_attente" if props else "termine"),
     ]
 
@@ -128,10 +137,11 @@ def run_orchestrator(db: Session, user: User, message: str) -> tuple[Workflow, l
 
 
 def _run_ai(db: Session, user: User, message: str) -> tuple[Workflow, list[Order]]:
-    produits, fournisseurs, products_by_sku, suppliers_by_key = _donnees(db)
+    produits, fournisseurs, products_by_sku, suppliers_by_key = donnees_ia(db)
+    memoire = memoire_pour_ia(db)
     thread_id = str(uuid.uuid4())
     state = ai_graph.invoke(
-        {"demande": message, "produits": produits, "fournisseurs": fournisseurs},
+        {"demande": message, "produits": produits, "fournisseurs": fournisseurs, "memoire": memoire},
         _config(thread_id),
     )
 
@@ -154,6 +164,13 @@ def _run_ai(db: Session, user: User, message: str) -> tuple[Workflow, list[Order
             status="a_valider",
         )
         db.add(order)
+        db.flush()
+        db.add(OrderDetail(
+            order_id=order.id, workflow_id=workflow.id, sku=p["produit_id"],
+            proposed_qty=p["qte"], base_qty=p["qte_base"], proposed_supplier=p["fournisseur"],
+            priority=p["priorite"], rationale=_justification(p), learned=p["appris"],
+            postponable=p["produit_id"] in state["budget"]["a_reporter"],
+        ))
         orders.append(order)
 
     anomalies = list(state.get("avertissements") or [])
@@ -166,7 +183,16 @@ def _run_ai(db: Session, user: User, message: str) -> tuple[Workflow, list[Order
         if p["raison_choix"] == "plus_rapide_rupture_inevitable":
             anomalies.append(f"{p['produit']}: rupture probable avant toute livraison")
 
-    workflow.steps = _steps(state, len(produits), len(fournisseurs))
+    treso = budget.get("tresorerie")
+    if treso and treso["insuffisante"]:
+        anomalies.append(f"Trésorerie insuffisante : il manque {-treso['apres_plan']:,.0f} DH pour payer le plan TTC".replace(",", " "))
+    # Missing data never stops the plan: the manager sees which products to check.
+    analyses = {p["produit_id"] for p in state["produits"]}
+    for issue in problemes_ouverts(db):
+        if issue.kind != "doublon" and issue.sku in analyses:
+            anomalies.append(f"Donnée à vérifier : {issue.message}")
+
+    workflow.steps = _steps(state, len(produits), len(fournisseurs), memoire)
     workflow.recommendation = state["explication"]
     workflow.anomalies = " | ".join(anomalies) if anomalies else None
     workflow.status = "a_valider" if orders else "termine"

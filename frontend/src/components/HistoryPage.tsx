@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, Edit3, Eye, X, XCircle } from 'lucide-react';
+import { CheckCircle2, Edit3, Eye, X, XCircle } from 'lucide-react';
 import { HistoryEntry } from '../types';
 import { formatDH } from '../utils/orchestrator';
 import { Pill } from './ui';
@@ -25,61 +25,39 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
     return matchesFilter && matchesSearch;
   });
 
-  const totalMinutesSaved = history.reduce((sum, h) => sum + h.timeSavedMinutes, 0);
-  const totalSavingsDH = history.reduce((sum, h) => sum + h.estimatedSavingsDH, 0);
-  const modifiedCount = history.filter((h) => h.outcome === 'Modifiée & Approuvée').length;
-  const modificationRate =
-    history.length > 0 ? Math.round((modifiedCount / history.length) * 100) : 0;
+  // Postponed for the budget = neither accepted nor refused: not in the percentages.
+  const postponed = history.filter((h) => h.outcome === 'Reportée').length;
+  const decided = history.length - postponed;
+  const share = (outcome: HistoryEntry['outcome']) => {
+    const n = history.filter((h) => h.outcome === outcome).length;
+    return { n, pct: decided ? Math.round((n / decided) * 100) : 0 };
+  };
+  const kpis = [
+    { label: 'Décisions du gérant', value: String(history.length), note: postponed ? `dont ${postponed} reportée(s) pour le budget` : 'Chaque décision est enregistrée', color: 'text-[#132238] dark:text-white' },
+    { label: '% accepté', value: `${share('Approuvée telle quelle').pct}%`, note: `${share('Approuvée telle quelle').n} propositions gardées`, color: 'text-[#15803D] dark:text-emerald-400' },
+    { label: '% modifié', value: `${share('Modifiée & Approuvée').pct}%`, note: `${share('Modifiée & Approuvée').n} propositions corrigées`, color: 'text-[#1E40AF] dark:text-[#93C5FD]' },
+    { label: '% rejeté', value: `${share('Refusée').pct}%`, note: `${share('Refusée').n} propositions refusées`, color: 'text-[#B91C1C] dark:text-red-400' },
+  ];
 
   return (
     <div className="space-y-6">
       {/* Audit Summary KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Décisions tracées</div>
-          <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
-            {history.length}
+        {kpis.map((k) => (
+          <div key={k.label} className="ork-card p-5 flex flex-col justify-between gap-3">
+            <div className="ork-label">{k.label}</div>
+            <div className={`text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap ${k.color}`}>
+              {k.value}
+            </div>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">{k.note}</div>
           </div>
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
-            Journal d'audit inaltérable
-          </div>
-        </div>
-
-        <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Taux d'ajustement humain</div>
-          <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#1E40AF] dark:text-[#93C5FD]">
-            {modificationRate}%
-          </div>
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
-            Preuve du contrôle Human Advantage
-          </div>
-        </div>
-
-        <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Temps opérationnel économisé</div>
-          <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#5C3A21] dark:text-[#E0A978]">
-            {(totalMinutesSaved / 60).toFixed(1)} h
-          </div>
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta tabular-nums">
-            {totalMinutesSaved} min mesurées
-          </div>
-        </div>
-
-        <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Économies estimées</div>
-          <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#15803D] dark:text-emerald-400">
-            {formatDH(totalSavingsDH)}
-          </div>
-          <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
-            Optimisation prix & ruptures évitées
-          </div>
-        </div>
+        ))}
       </div>
 
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="ork-card inline-flex flex-wrap items-center gap-1 p-1">
-          {(['Toutes', 'Approuvée telle quelle', 'Modifiée & Approuvée', 'Refusée'] as const).map(
+          {(['Toutes', 'Approuvée telle quelle', 'Modifiée & Approuvée', 'Refusée', 'Reportée'] as const).map(
             (tab) => (
               <button
                 key={tab}
@@ -109,7 +87,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
                 <th className="py-3.5 px-4 font-semibold whitespace-nowrap">Décision</th>
                 <th className="py-3.5 px-4 font-semibold whitespace-nowrap">Valideur</th>
                 <th className="py-3.5 px-4 font-semibold text-right whitespace-nowrap">Montant</th>
-                <th className="py-3.5 px-4 font-semibold text-right whitespace-nowrap">Gain Temps</th>
                 <th className="py-3.5 px-4 font-semibold text-right whitespace-nowrap">Détails</th>
               </tr>
             </thead>
@@ -120,6 +97,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
                     ? 'success'
                     : entry.outcome === 'Modifiée & Approuvée'
                     ? 'brand'
+                    : entry.outcome === 'Reportée'
+                    ? 'warning'
                     : 'danger';
                 return (
                   <tr
@@ -161,12 +140,6 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
                     <td className="py-3.5 px-4 text-right font-semibold tabular-nums whitespace-nowrap text-[#132238] dark:text-white">
                       {formatDH(entry.totalAmountDH)}
                     </td>
-                    <td className="py-3.5 px-4 text-right tabular-nums text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3 h-3 text-[#8B5A2B] dark:text-[#E0A978]" />
-                        {entry.timeSavedMinutes} min
-                      </span>
-                    </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <button
                         type="button"
@@ -182,7 +155,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
               })}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-slate-500 dark:text-slate-400">
+                  <td colSpan={6} className="py-8 text-center text-slate-500 dark:text-slate-400">
                     Aucune décision trouvée dans l'historique.
                   </td>
                 </tr>
@@ -208,6 +181,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
                         ? 'success'
                         : selectedEntry.outcome === 'Modifiée & Approuvée'
                         ? 'brand'
+                        : selectedEntry.outcome === 'Reportée'
+                        ? 'warning'
                         : 'danger'
                     }
                   >

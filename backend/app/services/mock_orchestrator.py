@@ -5,6 +5,7 @@ from app.models.order import Order
 from app.models.product import Product
 from app.models.supplier import Supplier
 from app.models.user import User
+from app.models.v2 import OrderDetail
 from app.models.workflow import Workflow
 
 # Règles métier provisoires (viendront de la Business Memory plus tard)
@@ -20,6 +21,7 @@ def _step(name: str, detail: str) -> dict:
 def order_to_dict(db: Session, order: Order) -> dict:
     product = db.get(Product, order.product_id)
     supplier = db.get(Supplier, order.supplier_id)
+    detail = db.get(OrderDetail, order.id)
     return {
         "id": order.id,
         "workflow_id": order.workflow_id,
@@ -31,6 +33,12 @@ def order_to_dict(db: Session, order: Order) -> dict:
         "total_amount": order.total_amount,
         "delivery_days": order.delivery_days,
         "status": order.status,
+        "proposed_quantity": detail.proposed_qty if detail else None,
+        "proposed_supplier": detail.proposed_supplier if detail else None,
+        "priority": detail.priority if detail else None,
+        "rationale": detail.rationale if detail else None,
+        "learned": detail.learned if detail else [],
+        "postponable": detail.postponable if detail else False,
     }
 
 

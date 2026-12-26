@@ -96,6 +96,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
   onBackendChat,
   onSelectWorkflowAndNavigate,
   onSelectPoAndNavigate,
+  onNavigate,
 }) => {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -650,14 +651,16 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                       >
                         {rule.active ? 'Active' : 'Inactive'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onDeleteRule(rule.id)}
-                        className="p-1 rounded text-slate-400 hover:text-[#B91C1C] transition-colors cursor-pointer"
-                        aria-label="Supprimer la règle"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                      {!rule.locked && (
+                        <button
+                          type="button"
+                          onClick={() => onDeleteRule(rule.id)}
+                          className="p-1 rounded text-slate-400 hover:text-[#B91C1C] transition-colors cursor-pointer"
+                          aria-label="Supprimer la règle"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
                     </div>
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -671,6 +674,16 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
               ))}
             </div>
 
+            {onBackendChat ? (
+              <button
+                type="button"
+                onClick={() => onNavigate('memory')}
+                className="w-full py-2.5 rounded-lg bg-[#132238] hover:bg-[#1B3152] text-white text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>Modifier les valeurs et voir les règles apprises</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            ) : (
             <form
               onSubmit={handleAddRule}
               className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-2.5"
@@ -717,6 +730,7 @@ export const AssistantPage: React.FC<AssistantPageProps> = ({
                 <span>Enregistrer dans la Mémoire</span>
               </button>
             </form>
+            )}
           </div>
         )}
       </div>

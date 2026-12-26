@@ -13,7 +13,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { BusinessRule, ProductItem, PurchaseOrder, Supplier, UserAccount } from '../types';
-import { BUDGET_CAP_DH, computeAvailableStock, computePoTotal, formatDH, formatPriceDH } from '../utils/orchestrator';
+import { computeAvailableStock, computePoTotal, formatDH, formatPriceDH } from '../utils/orchestrator';
+import { GroupedOrders } from './GroupedOrders';
 import { CardHeader, Facts, Pill, StatusPill } from './ui';
 
 interface ValidationPageProps {
@@ -23,6 +24,8 @@ interface ValidationPageProps {
   selectedPoId: string;
   suppliers: Supplier[];
   businessMemory: BusinessRule[];
+  budgetCap: number;
+  backendMode: boolean;
   onSelectPo: (id: string) => void;
   onUpdatePoLine: (
     poId: string,
@@ -43,6 +46,8 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
   selectedPoId,
   suppliers,
   businessMemory,
+  budgetCap,
+  backendMode,
   onSelectPo,
   onUpdatePoLine,
   onDecidePo,
@@ -78,9 +83,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
   const tva = netTotal * 0.2;
   const grossTotal = netTotal + tva;
   const budgetCapActive = businessMemory.some((r) => r.id === 'MEM-01' && r.active);
-  const exceedsBudgetCap = budgetCapActive && netTotal > BUDGET_CAP_DH;
+  const exceedsBudgetCap = budgetCapActive && netTotal > budgetCap;
   const maxDeliveryDays = Math.max(0, ...activePo.lines.map((l) => l.deliveryDays));
   const isLocked = activePo.status === 'Approuvé' || activePo.status === 'Refusé';
+
+  const toPostpone = activePo.lines.filter((l) => l.postponable && l.finalQty > 0);
 
   const handleExportCsv = () => {
     const headers = ['SKU', 'Produit', 'Fournisseur', 'Qte IA', 'Qte Finale', 'Prix Unitaire DH', 'Sous-Total DH'];
@@ -163,6 +170,10 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
         </div>
       )}
 
+      {backendMode && activePo.status === 'Approuvé' && activePo.workflowId && (
+        <GroupedOrders workflowId={activePo.workflowId} company={currentUser.company} />
+      )}
+
       {/* Main Purchase Order Sheet + Right Control Panel (Inspired by PO #119 UI) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Center Document Sheet */}
@@ -204,9 +215,21 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
             <div className="mx-5 sm:mx-6 mt-5 p-3.5 rounded-lg bg-[#FAF6F2] dark:bg-[#241B15] border border-[#E5C9AC] dark:border-[#78492A] flex items-start gap-2.5 text-xs text-[#78492A] dark:text-[#E0A978] leading-relaxed">
               <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
               <div>
-                <strong>Alerte Mémoire Métier (Plafond {formatDH(BUDGET_CAP_DH)}) :</strong> Le montant net (
-                <span className="font-semibold tabular-nums whitespace-nowrap">{formatDH(netTotal)}</span>) dépasse le seuil autonome de {formatDH(BUDGET_CAP_DH)}.
+                <strong>Alerte Mémoire Métier (Plafond {formatDH(budgetCap)}) :</strong> Le montant net (
+                <span className="font-semibold tabular-nums whitespace-nowrap">{formatDH(netTotal)}</span>) dépasse le seuil autonome de {formatDH(budgetCap)}.
                 Une validation explicite du Gérant ou Administrateur est obligatoire.
+                {toPostpone.length > 0 && !isLocked && (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <span>OrkestrIA propose de reporter : {toPostpone.map((l) => l.productName).join(', ')}.</span>
+                    <button
+                      type="button"
+                      onClick={() => toPostpone.forEach((l) => onUpdatePoLine(activePo.id, l.productId, { finalQty: 0 }))}
+                      className="px-2.5 py-1 rounded-md bg-[#5C3A21] hover:bg-[#492D19] text-white font-medium transition-colors cursor-pointer"
+                    >
+                      Reporter ces {toPostpone.length} produits
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           )}
@@ -242,6 +265,8 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                       <td className="py-4 pr-3 min-w-[155px] max-w-[240px] space-y-1.5">
                         <div className="text-[13px] font-semibold text-[#132238] dark:text-white flex flex-wrap items-center gap-2 leading-snug">
                           <span>{line.productName}</span>
+                          {line.urgent && <Pill tone="danger">Urgent</Pill>}
+                          {line.postponable && line.finalQty === 0 && <Pill tone="warning">Reporté</Pill>}
                           {(qtyChanged || supChanged) && (
                             <Pill tone="brand">
                               <Edit3 className="w-3 h-3" />
@@ -266,6 +291,11 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                         <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed">
                           {line.rationale}
                         </p>
+                        {line.learned?.map((t) => (
+                          <p key={t} className="text-[11px] font-medium text-[#1E40AF] dark:text-[#93C5FD] leading-relaxed">
+                            {t}
+                          </p>
+                        ))}
                       </td>
 
                       <td className="py-4 px-2">
@@ -363,7 +393,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
           {/* Financial Totals Footer */}
           <div className="px-5 sm:px-6 py-5 bg-[#F8FAFC] dark:bg-[#101A2B] border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-4">
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              Devise : Dirham Marocain (MAD / DH) · Aucun envoi automatique sans clic d'approbation.
+              Devise : Dirham Marocain (MAD / DH) · L’app n’envoie jamais de commande toute seule.
             </div>
             <div className="flex flex-wrap items-baseline gap-6 sm:gap-8 text-xs">
               <div className="space-y-0.5">
@@ -429,7 +459,7 @@ export const ValidationPage: React.FC<ValidationPageProps> = ({
                 className="w-full py-2.5 px-4 rounded-lg bg-[#1E40AF] hover:bg-[#1E3A8A] text-white text-xs font-semibold transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>Approuver et Envoyer</span>
+                <span>Approuver</span>
               </button>
 
               <button

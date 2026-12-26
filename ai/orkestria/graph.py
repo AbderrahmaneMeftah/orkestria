@@ -27,6 +27,7 @@ class State(TypedDict, total=False):
     produits: list           # products after the category filter
     fournisseurs: list       # supplier offers
     avertissements: list     # warnings to show (unknown category, ...)
+    memoire: dict            # business rules + learned rules given by the backend (optional)
     propositions: list       # one purchase proposition per product
     budget: dict             # total, budget_max, overrun, products to postpone
     explication: str         # text for the manager, in his language
@@ -79,15 +80,24 @@ def charger_donnees(state: State) -> dict:
 
 def analyser_besoins(state: State) -> dict:
     horizon = state["intent"].get("horizon_jours") or 7
-    return {"propositions": calculs.analyser_besoins(state["produits"], state["fournisseurs"], horizon)}
+    return {"propositions": calculs.analyser_besoins(
+        state["produits"], state["fournisseurs"], horizon, state.get("memoire"))}
 
 
 def controler_budget(state: State) -> dict:
-    return {"budget": calculs.controler_budget(state["propositions"], state["intent"].get("budget_max"))}
+    memoire = state.get("memoire") or {}
+    # The budget written in the request wins over the cap of the business memory.
+    budget_max = state["intent"].get("budget_max")
+    if budget_max is None:
+        budget_max = memoire.get("budget_max")
+    budget = calculs.controler_budget(state["propositions"], budget_max)
+    budget["tresorerie"] = calculs.controler_tresorerie(budget["total"], memoire.get("tresorerie"))
+    return {"budget": budget}
 
 
 def expliquer(state: State) -> dict:
-    texte, source = _expliquer(state["intent"], state["propositions"], state["budget"])
+    texte, source = _expliquer(state["intent"], state["propositions"], state["budget"],
+                                (state.get("memoire") or {}).get("notes"))
     return {"explication": texte, "source_explication": source}
 
 

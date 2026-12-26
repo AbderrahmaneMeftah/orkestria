@@ -33,6 +33,9 @@ Règles:
 - Ne répète pas la même phrase pour chaque produit: regroupe les produits qui ont
   la même raison dans une seule phrase (ex: "Huile, sucre et lait: le moins cher, livré à temps").
 - Dis si le budget est dépassé et quels produits on peut reporter.
+- Si "tresorerie" est présente et insuffisante, dis-le clairement.
+- Si "notes_du_gerant" est présent, tiens-en compte dans le ton et les rappels,
+  mais ne change aucun chiffre.
 - Termine en rappelant que rien n'est commandé sans la validation du gérant.
 - Texte simple, sans markdown, sans titres."""
 
@@ -40,6 +43,9 @@ RAISONS_FR = {
     "moins_cher": "le moins cher et livré à temps",
     "plus_rapide_evite_rupture": "plus rapide: le moins cher livrerait après la rupture",
     "seul_fournisseur": "seul fournisseur disponible",
+    "prefere_par_le_gerant": "le fournisseur que le gérant choisit d'habitude pour ce produit (règle apprise et acceptée)",
+    "fournisseur_prioritaire": "fournisseur prioritaire, à un prix proche du moins cher",
+    "delai_max_respecte": "le moins cher parmi ceux qui respectent le délai maximal du gérant",
     "plus_rapide_rupture_inevitable": "le plus rapide, mais la rupture arrive avant la livraison",
 }
 
@@ -47,6 +53,9 @@ GROUPES_FR = {
     "moins_cher": "Fournisseur le moins cher, livré à temps",
     "plus_rapide_evite_rupture": "Fournisseur plus rapide pour éviter la rupture",
     "seul_fournisseur": "Seul fournisseur disponible",
+    "prefere_par_le_gerant": "Fournisseur que vous choisissez d'habitude (appris)",
+    "fournisseur_prioritaire": "Fournisseur prioritaire, prix proche du moins cher",
+    "delai_max_respecte": "Fournisseur retenu pour respecter votre délai maximal",
     "plus_rapide_rupture_inevitable": "Fournisseur le plus rapide, rupture quand même probable",
 }
 
@@ -56,7 +65,7 @@ def _prix(x: float) -> str:
     return f"{x:,.2f}".replace(",", " ").replace(".", ",") + " DH"
 
 
-def _resume(intent: dict, propositions: list[dict], budget: dict) -> dict:
+def _resume(intent: dict, propositions: list[dict], budget: dict, notes: list[str] | None = None) -> dict:
     """Small JSON sent to Gemini (no need to send everything).
     Amounts are sent already written in French ("67 453 DH"), so Gemini copies
     them as they are and never writes 67453.0."""
@@ -66,7 +75,12 @@ def _resume(intent: dict, propositions: list[dict], budget: dict) -> dict:
         "depasse": budget.get("depasse", False),
         "depassement": _dh(budget.get("depassement") or 0),
     }
+    t = budget.get("tresorerie")
+    if t:
+        budget_txt["tresorerie"] = {"disponible": _dh(t["disponible"]), "apres_plan_ttc": _dh(t["apres_plan"]),
+                                    "insuffisante": t["insuffisante"]}
     return {
+        **({"notes_du_gerant": notes} if notes else {}),
         "horizon_jours": intent.get("horizon_jours"),
         "propositions": [
             {k: p[k] for k in ("produit", "priorite", "couverture_jours", "qte", "unite",
@@ -111,6 +125,9 @@ def _fallback(intent: dict, propositions: list[dict], budget: dict) -> str:
         reporter = [p["produit"] for p in propositions if p["produit_id"] in budget["a_reporter"]]
         parts.append(f"Budget dépassé de {_dh(budget['depassement'])}; on peut reporter: "
                      + ", ".join(reporter) + ".")
+    t = budget.get("tresorerie")
+    if t and t["insuffisante"]:
+        parts.append(f"Trésorerie insuffisante: il manquerait {_dh(-t['apres_plan'])} pour payer tout le plan TTC.")
     parts.append("Rien n'est commandé sans votre validation.")
     return " ".join(parts)
 
@@ -122,12 +139,13 @@ def _sans_salutation(texte: str) -> str:
     return reste[:1].upper() + reste[1:] if reste else texte
 
 
-def expliquer(intent: dict, propositions: list[dict], budget: dict) -> tuple[str, str]:
+def expliquer(intent: dict, propositions: list[dict], budget: dict,
+              notes: list[str] | None = None) -> tuple[str, str]:
     """Return (text, source). source = "gemini" or "fallback"."""
     if propositions and not config.offline():
         langue = LANGUES.get(intent.get("langue", "fr"), "français")
         contenu = (f"Langue de la réponse: {langue}.\nPlan:\n"
-                   + json.dumps(_resume(intent, propositions, budget), ensure_ascii=False))
+                   + json.dumps(_resume(intent, propositions, budget, notes), ensure_ascii=False))
         try:
             return _sans_salutation(llm.generate(contenu, SYSTEM_PROMPT)), "gemini"
         except Exception as e:
