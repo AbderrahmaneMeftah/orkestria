@@ -268,7 +268,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
 
         <div className="ork-card p-5 flex flex-col justify-between gap-4">
           <div className="flex items-start justify-between gap-3">
-            <span className="ork-label">Économies & Temps Gagné (estimés)</span>
+            <span className="ork-label">Économies & Temps (simulation)</span>
             <div className="w-8 h-8 rounded-lg bg-[#FAF6F2] dark:bg-[#5C3A21]/40 text-[#78492A] dark:text-[#E0A978] flex items-center justify-center shrink-0">
               <TrendingUp className="w-4 h-4" />
             </div>

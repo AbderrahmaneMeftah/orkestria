@@ -56,22 +56,22 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ history, searchQuery }
         </div>
 
         <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Temps opérationnel économisé</div>
+          <div className="ork-label">Temps économisé (simulation)</div>
           <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#5C3A21] dark:text-[#E0A978]">
             {(totalMinutesSaved / 60).toFixed(1)} h
           </div>
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta tabular-nums">
-            {totalMinutesSaved} min mesurées
+            Hypothèse : 5 min par ligne
           </div>
         </div>
 
         <div className="ork-card p-5 flex flex-col justify-between gap-3">
-          <div className="ork-label">Économies estimées</div>
+          <div className="ork-label">Économies (simulation)</div>
           <div className="text-[26px] leading-none font-display font-bold tabular-nums whitespace-nowrap text-[#15803D] dark:text-emerald-400">
             {formatDH(totalSavingsDH)}
           </div>
           <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 ork-meta">
-            Optimisation prix & ruptures évitées
+            Écart avec l’offre la plus chère
           </div>
         </div>
       </div>

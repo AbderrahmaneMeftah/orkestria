@@ -288,7 +288,21 @@ const OUTCOME: Record<string, HistoryEntry['outcome']> = {
   refuse: 'Refusée',
 };
 
-function toHistory(rows: ApiHistory[], role: UserRole): HistoryEntry[] {
+/**
+ * Demo simulation, NOT a measured gain (the screens say "simulation"):
+ * - money: quantity x (most expensive offer for this product - price really chosen)
+ * - time: hypothesis of 5 minutes saved per decided line
+ */
+export const SIMULATED_MINUTES_PER_LINE = 5;
+
+function simulatedSavings(h: ApiHistory, offers: ApiSupplierOffer[]): number {
+  if (h.decision === 'refuse' || h.quantity <= 0) return 0;
+  const prices = offers.filter((o) => o.product_name === h.product_name).map((o) => o.unit_price);
+  if (!prices.length) return 0;
+  return Math.max(0, h.quantity * Math.max(...prices) - h.total_amount);
+}
+
+function toHistory(rows: ApiHistory[], role: UserRole, offers: ApiSupplierOffer[]): HistoryEntry[] {
   return rows.map((h) => ({
     id: `HIS-${h.approval_id}`,
     reference: poRefOf(h.workflow_id),
@@ -301,8 +315,8 @@ function toHistory(rows: ApiHistory[], role: UserRole): HistoryEntry[] {
     validatorName: h.validator_name,
     validatorRole: role,
     totalAmountDH: h.total_amount,
-    estimatedSavingsDH: 0,
-    timeSavedMinutes: 0,
+    estimatedSavingsDH: simulatedSavings(h, offers),
+    timeSavedMinutes: SIMULATED_MINUTES_PER_LINE,
     sourcesUsed: SOURCES,
   }));
 }
@@ -334,7 +348,7 @@ export async function loadAll(currentUser: UserAccount): Promise<BackendData> {
     suppliers,
     workflows: wfItems,
     purchaseOrders: pos,
-    history: toHistory(history, currentUser.role),
+    history: toHistory(history, currentUser.role, offers),
   };
 }
 

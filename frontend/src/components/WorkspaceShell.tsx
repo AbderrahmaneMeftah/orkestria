@@ -59,7 +59,7 @@ const PAGE_LABELS: Record<PageId, { title: string; subtitle: string }> = {
   },
   history: {
     title: 'Historique & Journal d’Audit',
-    subtitle: 'Traçabilité complète des décisions et gains mesurés',
+    subtitle: 'Traçabilité complète des décisions et gains simulés',
   },
 };
 
